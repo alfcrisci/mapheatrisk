@@ -3,7 +3,8 @@
 **Mapping heat-related risk for the elderly in Italian cities**
 
 [![License: GPL v3](https://img.shields.io/badge/License-GPL%20v3-blue.svg)](https://www.gnu.org/licenses/gpl-3.0)
-[![DOI](https://img.shields.io/badge/DOI-10.1371%2Fjournal.pone.0127277-blue)](https://doi.org/10.1371/journal.pone.0127277)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24746625.svg)](https://doi.org/10.5281/zenodo.24746625)
+[![Paper](https://img.shields.io/badge/paper-PLoS%20ONE%202015-blue)](https://doi.org/10.1371/journal.pone.0127277)
 
 English | [Italiano](README.it.md)
 
@@ -269,7 +270,15 @@ over at 100 m resolution. It covered the 11 Italian cities with more than
 
 ## Citation
 
-If you use this package, please cite the paper:
+If you use this package, please cite both the software and the paper.
+
+**Software**
+
+> Crisci A., Morabito M. (2026). *mapheatrisk: Mapping Heat-Related Risk for
+> the Elderly in Italian Cities*. R package. Zenodo.
+> <https://doi.org/10.5281/zenodo.24746625>
+
+**Paper**
 
 > Morabito M., Crisci A., Gioli B., Gualtieri G., Toscano P., Di Stefano V.,
 > Orlandini S., Gensini G.F. (2015). Urban-hazard risk analysis: mapping of
@@ -279,6 +288,15 @@ If you use this package, please cite the paper:
 In R: `citation("mapheatrisk")`.
 
 ```bibtex
+@software{crisci2026mapheatrisk,
+  author    = {Crisci, Alfonso and Morabito, Marco},
+  title     = {mapheatrisk: Mapping Heat-Related Risk for the Elderly in Italian Cities},
+  year      = {2026},
+  publisher = {Zenodo},
+  doi       = {10.5281/zenodo.24746625},
+  url       = {https://github.com/alfcrisci/mapheatrisk}
+}
+
 @article{morabito2015heri,
   title   = {Urban-hazard risk analysis: mapping of heat-related risks in the elderly in major Italian cities},
   author  = {Morabito, Marco and Crisci, Alfonso and Gioli, Beniamino and Gualtieri, Giovanni and

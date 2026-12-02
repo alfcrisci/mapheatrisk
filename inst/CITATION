@@ -1,4 +1,16 @@
 bibentry(
+  bibtype   = "Manual",
+  title     = "mapheatrisk: Mapping Heat-Related Risk for the Elderly in Italian Cities",
+  author    = c(person("Alfonso", "Crisci"), person("Marco", "Morabito")),
+  year      = "2026",
+  note      = "R package",
+  publisher = "Zenodo",
+  doi       = "10.5281/zenodo.24746625",
+  url       = "https://github.com/alfcrisci/mapheatrisk",
+  header    = "To cite mapheatrisk in publications please use the software:"
+)
+
+bibentry(
   bibtype = "Article",
   title   = "Urban-hazard risk analysis: mapping of heat-related risks in the elderly in major Italian cities",
   author  = c(person("Marco", "Morabito"), person("Alfonso", "Crisci"),
@@ -11,5 +23,5 @@ bibentry(
   number  = "5",
   pages   = "e0127277",
   doi     = "10.1371/journal.pone.0127277",
-  header  = "To cite mapheatrisk in publications please use:"
+  header  = "and the paper describing the method:"
 )

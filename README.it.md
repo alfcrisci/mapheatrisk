@@ -3,7 +3,8 @@
 **Mappe del rischio da caldo per gli anziani nelle città italiane**
 
 [![License: GPL v3](https://img.shields.io/badge/License-GPL%20v3-blue.svg)](https://www.gnu.org/licenses/gpl-3.0)
-[![DOI](https://img.shields.io/badge/DOI-10.1371%2Fjournal.pone.0127277-blue)](https://doi.org/10.1371/journal.pone.0127277)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24746625.svg)](https://doi.org/10.5281/zenodo.24746625)
+[![Paper](https://img.shields.io/badge/paper-PLoS%20ONE%202015-blue)](https://doi.org/10.1371/journal.pone.0127277)
 
 [English](README.md) | Italiano
 
@@ -282,14 +283,22 @@ italiane con più di 200.000 abitanti, nelle estati (maggio-settembre) dal
 
 ## Come citare
 
-Se usi il pacchetto, cita l'articolo:
+Se usi il pacchetto, cita sia il software sia l'articolo.
+
+**Software**
+
+> Crisci A., Morabito M. (2026). *mapheatrisk: Mapping Heat-Related Risk for
+> the Elderly in Italian Cities*. Pacchetto R. Zenodo.
+> <https://doi.org/10.5281/zenodo.24746625>
+
+**Articolo**
 
 > Morabito M., Crisci A., Gioli B., Gualtieri G., Toscano P., Di Stefano V.,
 > Orlandini S., Gensini G.F. (2015). Urban-hazard risk analysis: mapping of
 > heat-related risks in the elderly in major Italian cities. *PLoS ONE*
 > 10(5): e0127277. <https://doi.org/10.1371/journal.pone.0127277>
 
-In R: `citation("mapheatrisk")`. Il BibTeX è nel [README in inglese](README.md#citation).
+In R: `citation("mapheatrisk")`. I BibTeX sono nel [README in inglese](README.md#citation).
 
 ## Autori, licenza e fonti dei dati
 
