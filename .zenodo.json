@@ -1,0 +1,43 @@
+{
+  "title": "mapheatrisk: Mapping Heat-Related Risk for the Elderly in Italian Cities",
+  "upload_type": "software",
+  "description": "<p>R package to compute the Heat-related Elderly Risk Index (HERI) on a 100 m grid, combining land surface temperature with the density of residents and of elderly residents following the Crichton risk triangle (Morabito et al., 2015, PLoS ONE 10(5): e0127277).</p><p>It reproduces the original study on 11 major Italian cities (summers 2001-2013) and extends it to any Italian area and period: ISTAT census population by census section (2021, 2023; elderly 65+ or 75+), MODIS LST/NDVI/land cover through the urbanheatisland package, adaptive capacity (drinking fountains, supermarkets, pharmacies from OpenStreetMap; tree cover from ESA WorldCover), weight sensitivity analysis, scenario comparison with transition matrices, and maps of the share of elderly residents.</p>",
+  "creators": [
+    {
+      "name": "Crisci, Alfonso",
+      "affiliation": "Istituto per la BioEconomia, Consiglio Nazionale delle Ricerche (CNR-IBE), Firenze, Italy",
+      "orcid": "0000-0002-5495-6695"
+    },
+    {
+      "name": "Morabito, Marco",
+      "affiliation": "Istituto per la BioEconomia, Consiglio Nazionale delle Ricerche (CNR-IBE), Firenze, Italy"
+    }
+  ],
+  "license": "GPL-3.0-or-later",
+  "keywords": [
+    "heat risk",
+    "elderly",
+    "urban heat island",
+    "land surface temperature",
+    "MODIS",
+    "ISTAT census",
+    "HERI",
+    "R package",
+    "Italy"
+  ],
+  "related_identifiers": [
+    {
+      "identifier": "10.1371/journal.pone.0127277",
+      "relation": "isSupplementTo",
+      "scheme": "doi",
+      "resource_type": "publication-article"
+    },
+    {
+      "identifier": "https://github.com/alfcrisci/mapheatrisk",
+      "relation": "isSupplementTo",
+      "scheme": "url"
+    }
+  ],
+  "language": "eng",
+  "access_right": "open"
+}
