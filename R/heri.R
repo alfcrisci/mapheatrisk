@@ -35,36 +35,52 @@ normalize_minmax <- function(x) {
 #' population is missing (uninhabited areas) get `E = V = 0`, so their risk
 #' depends on the hazard only, as in the original analysis.
 #'
+#' **Adaptive capacity.** Factors that *reduce* the risk, such as nearby
+#' drinking fountains, supermarkets, pharmacies or tree shade, can be added
+#' with `adaptive`: a raster with one layer per factor, scored from 0 (no
+#' access) to 1 (good access), e.g. from [access_layer()] or
+#' [tree_cover_layer()]. Each factor `k` enters as a lack of access,
+#' \deqn{HERI = w_H H + w_E E + w_V V + \sum_k w_k (1 - A_k)}
+#' so that being far from relief raises the risk. `weights` must then contain
+#' one element per layer of `adaptive`, named as the layer. Missing values in
+#' `adaptive` are treated as no access (`A = 0`).
+#'
 #' @param hazard Land surface temperature, a [terra::SpatRaster].
 #' @param exposure Total population density on the same grid.
 #' @param vulnerability Elderly (>= 65) population density on the same grid.
+#' @param adaptive Optional [terra::SpatRaster] of adaptive-capacity scores
+#'   (0-1, 1 = good access), one named layer per factor, on the same grid.
 #' @param weights Named numeric vector with elements `hazard`, `exposure`,
-#'   `vulnerability`. They should sum to 1 for the index to stay in `[0, 1]`.
-#' @param normalize If `TRUE` (default) the three inputs are min-max
-#'   normalised first; set to `FALSE` if they already are.
+#'   `vulnerability` and, if `adaptive` is given, one element per layer of
+#'   `adaptive`. They should sum to 1 for the index to stay in `[0, 1]`.
+#' @param normalize If `TRUE` (default) `hazard`, `exposure` and
+#'   `vulnerability` are min-max normalised first; set to `FALSE` if they
+#'   already are. `adaptive` is never rescaled.
 #' @return A single-layer [terra::SpatRaster] named `"heri"`.
 #' @references
 #' Morabito M., Crisci A., Gioli B., Gualtieri G., Toscano P., Di Stefano V.,
 #' Orlandini S., Gensini G.F. (2015). Urban-hazard risk analysis: mapping of
 #' heat-related risks in the elderly in major Italian cities.
 #' PLoS ONE 10(5): e0127277. \doi{10.1371/journal.pone.0127277}
-#' @seealso [heri_classify()], [heri_city()]
+#' @seealso [heri_classify()], [heri_city()], [access_layer()],
+#'   [tree_cover_layer()], [heri_sensitivity()]
 #' @export
 #' @examplesIf mapheatrisk:::has_study_data()
 #' h <- heri_index(mhr_rast("lst_summer", "padova"),
 #'                 mhr_rast("pop", "padova"),
 #'                 mhr_rast("pop65", "padova"))
 #' h
-heri_index <- function(hazard, exposure, vulnerability,
+heri_index <- function(hazard, exposure, vulnerability, adaptive = NULL,
                        weights = c(hazard = 0.5, exposure = 0.25, vulnerability = 0.25),
                        normalize = TRUE) {
   hazard <- as_spatraster(hazard)
   exposure <- as_spatraster(exposure)
   vulnerability <- as_spatraster(vulnerability)
-  check_weights(weights)
-  if (!terra::compareGeom(hazard, exposure, stopOnError = FALSE) ||
-      !terra::compareGeom(hazard, vulnerability, stopOnError = FALSE)) {
-    stop("`hazard`, `exposure` and `vulnerability` must share the same grid ",
+  if (!is.null(adaptive)) adaptive <- as_spatraster(adaptive)
+  check_weights(weights, if (!is.null(adaptive)) names(adaptive))
+  same <- function(x) terra::compareGeom(hazard, x, stopOnError = FALSE)
+  if (!same(exposure) || !same(vulnerability) || (!is.null(adaptive) && !same(adaptive))) {
+    stop("`hazard`, `exposure`, `vulnerability` (and `adaptive`) must share the same grid ",
          "(extent, resolution and CRS). Use terra::resample() or terra::project().",
          call. = FALSE)
   }
@@ -76,6 +92,12 @@ heri_index <- function(hazard, exposure, vulnerability,
   people <- weights[["exposure"]] * exposure + weights[["vulnerability"]] * vulnerability
   people <- terra::classify(people, cbind(NA, 0))
   out <- weights[["hazard"]] * hazard + people
+  if (!is.null(adaptive)) {
+    for (k in names(adaptive)) {
+      lack <- 1 - terra::classify(adaptive[[k]], cbind(NA, 0))
+      out <- out + weights[[k]] * lack
+    }
+  }
   names(out) <- "heri"
   out
 }
@@ -121,6 +143,8 @@ heri_classify <- function(x,
 #'   `"istat"` (ISTAT permanent census, see [mhr_population()]), or a
 #'   two-layer raster (`pop`, `pop65`) on the LST grid.
 #' @param year ISTAT census year when `population = "istat"`.
+#' @param adaptive Optional adaptive-capacity layers, see [heri_index()];
+#'   projected to the LST grid if needed.
 #' @inheritParams heri_index
 #' @inheritParams heri_classify
 #' @return A two-layer [terra::SpatRaster]: `heri` (continuous) and
@@ -130,23 +154,38 @@ heri_classify <- function(x,
 #' x <- heri_city("bari", "night")
 #' terra::freq(x$heri_class)
 heri_city <- function(city, period = c("day", "night"),
-                      population = "study2001", year = 2021,
+                      population = "study2001", year = 2021, adaptive = NULL,
                       weights = c(hazard = 0.5, exposure = 0.25, vulnerability = 0.25),
                       breaks = c(0, 0.2, 0.4, 0.6, 0.8, 1)) {
   period <- match.arg(period)
   lst <- mhr_rast("lst_summer", city, period = period)
   pop <- if (inherits(population, "SpatRaster")) population else
     mhr_population(city, template = lst, source = population, year = year)
-  h <- heri_index(lst, pop[["pop"]], pop[["pop65"]], weights = weights)
+  if (!is.null(adaptive)) adaptive <- align_adaptive(adaptive, lst)
+  h <- heri_index(lst, pop[["pop"]], pop[["pop65"]], adaptive = adaptive, weights = weights)
   c(h, heri_classify(h, breaks = breaks))
 }
 
-check_weights <- function(weights) {
-  need <- c("hazard", "exposure", "vulnerability")
+align_adaptive <- function(adaptive, template) {
+  adaptive <- as_spatraster(adaptive)
+  if (terra::compareGeom(adaptive, template, stopOnError = FALSE)) return(adaptive)
+  terra::project(adaptive, template, method = "bilinear")
+}
+
+check_weights <- function(weights, adaptive_names = NULL) {
+  need <- c("hazard", "exposure", "vulnerability", adaptive_names)
+  if (!is.null(adaptive_names) && (any(adaptive_names == "") ||
+      any(adaptive_names %in% c("hazard", "exposure", "vulnerability")) ||
+      anyDuplicated(adaptive_names))) {
+    stop("Layers of `adaptive` need unique names different from ",
+         "hazard/exposure/vulnerability, e.g. names(adaptive) <- c('fountains', 'trees').",
+         call. = FALSE)
+  }
   if (!is.numeric(weights) || !all(need %in% names(weights))) {
     stop("`weights` must be a named numeric vector with elements ",
          paste(need, collapse = ", "), ".", call. = FALSE)
   }
+  if (any(weights[need] < 0)) stop("`weights` must be non-negative.", call. = FALSE)
   if (abs(sum(weights[need]) - 1) > 1e-8) {
     warning("`weights` do not sum to 1: HERI will not be in [0, 1].", call. = FALSE)
   }

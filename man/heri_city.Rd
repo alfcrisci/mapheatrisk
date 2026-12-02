@@ -9,6 +9,7 @@ heri_city(
   period = c("day", "night"),
   population = "study2001",
   year = 2021,
+  adaptive = NULL,
   weights = c(hazard = 0.5, exposure = 0.25, vulnerability = 0.25),
   breaks = c(0, 0.2, 0.4, 0.6, 0.8, 1)
 )
@@ -24,8 +25,12 @@ two-layer raster (\code{pop}, \code{pop65}) on the LST grid.}
 
 \item{year}{ISTAT census year when \code{population = "istat"}.}
 
+\item{adaptive}{Optional adaptive-capacity layers, see \code{\link[=heri_index]{heri_index()}};
+projected to the LST grid if needed.}
+
 \item{weights}{Named numeric vector with elements \code{hazard}, \code{exposure},
-\code{vulnerability}. They should sum to 1 for the index to stay in \verb{[0, 1]}.}
+\code{vulnerability} and, if \code{adaptive} is given, one element per layer of
+\code{adaptive}. They should sum to 1 for the index to stay in \verb{[0, 1]}.}
 
 \item{breaks}{Class limits. The default gives the five equal-width
 classes used in the paper.}

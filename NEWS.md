@@ -1,3 +1,18 @@
+# mapheatrisk 1.2.0
+
+* Adaptive capacity in the index: `heri_index()`, `heri_city()` and
+  `heri_aoi()` gain `adaptive`, a raster of 0-1 access scores (one named
+  layer per factor, each with its own weight) that enter as lack of access.
+  Without `adaptive` results are unchanged.
+* `mhr_osm_features()`: drinking fountains, supermarkets, pharmacies, trees,
+  parks (or any OSM tag) from OpenStreetMap, via the suggested `osmdata`.
+* `access_layer()`: 0-1 access score from the distance to the nearest
+  feature (points or polygons).
+* `tree_cover_layer()`: tree-cover share from ESA WorldCover (read directly
+  from the public AWS bucket) or from a user raster, optionally averaged
+  over a neighbourhood.
+* `heri_sensitivity()`: stability of the risk classes when the weights vary.
+
 # mapheatrisk 1.1.0
 
 * Dataless package (about 30 KB): the study data moved to two GitHub Release

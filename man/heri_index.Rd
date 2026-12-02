@@ -8,6 +8,7 @@ heri_index(
   hazard,
   exposure,
   vulnerability,
+  adaptive = NULL,
   weights = c(hazard = 0.5, exposure = 0.25, vulnerability = 0.25),
   normalize = TRUE
 )
@@ -19,11 +20,16 @@ heri_index(
 
 \item{vulnerability}{Elderly (>= 65) population density on the same grid.}
 
-\item{weights}{Named numeric vector with elements \code{hazard}, \code{exposure},
-\code{vulnerability}. They should sum to 1 for the index to stay in \verb{[0, 1]}.}
+\item{adaptive}{Optional \link[terra:SpatRaster-class]{terra::SpatRaster} of adaptive-capacity scores
+(0-1, 1 = good access), one named layer per factor, on the same grid.}
 
-\item{normalize}{If \code{TRUE} (default) the three inputs are min-max
-normalised first; set to \code{FALSE} if they already are.}
+\item{weights}{Named numeric vector with elements \code{hazard}, \code{exposure},
+\code{vulnerability} and, if \code{adaptive} is given, one element per layer of
+\code{adaptive}. They should sum to 1 for the index to stay in \verb{[0, 1]}.}
+
+\item{normalize}{If \code{TRUE} (default) \code{hazard}, \code{exposure} and
+\code{vulnerability} are min-max normalised first; set to \code{FALSE} if they
+already are. \code{adaptive} is never rescaled.}
 }
 \value{
 A single-layer \link[terra:SpatRaster-class]{terra::SpatRaster} named \code{"heri"}.
@@ -41,6 +47,16 @@ normalised total population density (exposure) and \code{V} the normalised
 density of people aged 65 and over (vulnerability). Cells where the
 population is missing (uninhabited areas) get \code{E = V = 0}, so their risk
 depends on the hazard only, as in the original analysis.
+
+\strong{Adaptive capacity.} Factors that \emph{reduce} the risk, such as nearby
+drinking fountains, supermarkets, pharmacies or tree shade, can be added
+with \code{adaptive}: a raster with one layer per factor, scored from 0 (no
+access) to 1 (good access), e.g. from \code{\link[=access_layer]{access_layer()}} or
+\code{\link[=tree_cover_layer]{tree_cover_layer()}}. Each factor \code{k} enters as a lack of access,
+\deqn{HERI = w_H H + w_E E + w_V V + \sum_k w_k (1 - A_k)}
+so that being far from relief raises the risk. \code{weights} must then contain
+one element per layer of \code{adaptive}, named as the layer. Missing values in
+\code{adaptive} are treated as no access (\code{A = 0}).
 }
 \examples{
 \dontshow{if (mapheatrisk:::has_study_data()) (if (getRversion() >= "3.4") withAutoprint else force)(\{ # examplesIf}
@@ -57,5 +73,6 @@ heat-related risks in the elderly in major Italian cities.
 PLoS ONE 10(5): e0127277. \doi{10.1371/journal.pone.0127277}
 }
 \seealso{
-\code{\link[=heri_classify]{heri_classify()}}, \code{\link[=heri_city]{heri_city()}}
+\code{\link[=heri_classify]{heri_classify()}}, \code{\link[=heri_city]{heri_city()}}, \code{\link[=access_layer]{access_layer()}},
+\code{\link[=tree_cover_layer]{tree_cover_layer()}}, \code{\link[=heri_sensitivity]{heri_sensitivity()}}
 }

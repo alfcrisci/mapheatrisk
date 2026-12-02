@@ -166,6 +166,8 @@ mhr_get_modis <- function(aoi,
 #' @param year ISTAT census year (2021 or 2023).
 #' @param population Optional two-layer raster (`pop`, `pop65`) already on the
 #'   `lst` grid; if given, ISTAT data are not downloaded.
+#' @param adaptive Optional adaptive-capacity layers, see [heri_index()];
+#'   projected to the `lst` grid if needed.
 #' @inheritParams heri_index
 #' @inheritParams heri_classify
 #' @return A two-layer [terra::SpatRaster]: `heri`, `heri_class`.
@@ -178,13 +180,14 @@ mhr_get_modis <- function(aoi,
 #' x <- heri_aoi(modis$lst_night, aoi, regions = 9, year = 2023)
 #' plot_heri(x$heri_class)
 #' }
-heri_aoi <- function(lst, aoi, regions, year = 2021, population = NULL,
+heri_aoi <- function(lst, aoi, regions, year = 2021, population = NULL, adaptive = NULL,
                      weights = c(hazard = 0.5, exposure = 0.25, vulnerability = 0.25),
                      breaks = c(0, 0.2, 0.4, 0.6, 0.8, 1)) {
   lst <- as_spatraster(lst)[[1]]
   pop <- population %||% mhr_population(aoi = aoi, regions = regions,
                                         template = lst, source = "istat", year = year)
-  h <- heri_index(lst, pop[["pop"]], pop[["pop65"]], weights = weights)
+  if (!is.null(adaptive)) adaptive <- align_adaptive(adaptive, lst)
+  h <- heri_index(lst, pop[["pop"]], pop[["pop65"]], adaptive = adaptive, weights = weights)
   c(h, heri_classify(h, breaks = breaks))
 }
 

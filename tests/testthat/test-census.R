@@ -28,7 +28,7 @@ test_that("mhr_grid aligns to the resolution", {
 make_istat_fixture <- function(dir) {
   # two sections in comune 048017 (Firenze), UTM 32N as distributed by ISTAT
   s <- sf::st_sf(COD_REG = c(9L, 9L), PRO_COM = c(48017L, 48017L),
-                 SEZ21_ID = c(480170000001, 480170000002), POP21 = c(300, 200),
+                 SEZ21_ID = c("480170000001", "480170000002"), POP21 = c(300, 200),
                  geometry = sf::st_sfc(sq(681000, 4850000, 400), sq(681400, 4850000, 400),
                                        crs = 32632))
   shpdir <- file.path(dir, "R09_21")

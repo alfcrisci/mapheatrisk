@@ -35,6 +35,7 @@ by night. The lines are municipal boundaries.*
 - [Data](#data)
 - [Quick start](#quick-start)
 - [Method](#method)
+- [Adaptive capacity: fountains, shops, trees](#adaptive-capacity-fountains-shops-trees)
 - [Function reference](#function-reference)
 - [Reproducibility](#reproducibility)
 - [Limitations](#limitations)
@@ -51,11 +52,15 @@ by night. The lines are municipal boundaries.*
 remotes::install_github("alfcrisci/mapheatrisk")
 ```
 
-You only need the following if you want to download new MODIS data:
+Optional packages:
 
 ```r
+# to download new MODIS data
 remotes::install_github("alfcrisci/urbanheatisland")
 install.packages("geojsonsf")
+
+# to download fountains, supermarkets, pharmacies, trees from OpenStreetMap
+install.packages("osmdata")
 ```
 
 Requirements: R >= 4.1, and the packages `terra`, `sf` and `mgcv`, which are
@@ -71,6 +76,8 @@ are needed and kept in a local folder:
 | Study data 2001-2013: summer LST at 100 m, 2001 census grids (total and >= 65), published HERI classes, monthly LST and NDVI, GlobCover, boundaries | GitHub Release [`studydata-v1`](https://github.com/alfcrisci/mapheatrisk/releases/tag/studydata-v1) (about 50 MB) | `mhr_download_study_data()` |
 | Resident population and population aged 65+, by census section, 2021 or 2023 | ISTAT: 2021 territorial bases and census-section data (CC BY 4.0) | `istat_census_sections()`, `mhr_population()`; downloaded automatically |
 | MODIS LST (day and night), NDVI, land cover, any period | NASA AppEEARS, through `urbanheatisland` | `mhr_get_modis()` |
+| Drinking fountains, supermarkets, pharmacies, trees, parks | OpenStreetMap (Overpass API, ODbL) | `mhr_osm_features()` |
+| Tree cover at 10 m | ESA WorldCover 2020/2021 (CC BY 4.0), read directly from AWS | `tree_cover_layer("worldcover", ...)` |
 
 **Where data are stored.** By default, data go to the user cache folder
 (`mhr_data_dir()`). You can choose another folder:
@@ -193,6 +200,71 @@ Model `LST ~ s(NDVI)` (falling back to a linear model if the GAM fails). In
 the original study this was how the 1 km MODIS temperature was brought to
 finer scales.
 
+## Adaptive capacity: fountains, shops, trees
+
+Being close to places where one can cool down, drink or find shade lowers
+the risk of an elderly person. These factors can be added to the index as
+**adaptive capacity**: each one is a 0-1 score (1 = good access) and enters
+the index as *lack of access*, so that being far from relief raises the
+risk:
+
+```
+HERI = w_H·H + w_E·E + w_V·V + Σ_k w_k·(1 − A_k)
+```
+
+```r
+library(mapheatrisk)
+lst <- mhr_rast("lst_summer", "firenze", period = "day")   # grid of the result
+aoi <- mhr_boundaries("firenze")
+
+# 1. features from OpenStreetMap
+relief <- mhr_osm_features(aoi, c("drinking_water", "supermarket", "pharmacy"))
+table(relief$type)
+
+# 2. distance -> score: 1 within `full` m, 0 beyond `zero` m
+fountains <- access_layer(relief[relief$type == "drinking_water", ], lst,
+                          full = 200, zero = 500, name = "fountains")
+shops     <- access_layer(relief[relief$type == "supermarket", ], lst,
+                          full = 300, zero = 800, name = "shops")
+
+# 3. tree cover (share of the cell, or of a 200 m neighbourhood, with trees)
+trees <- tree_cover_layer("worldcover", lst, radius = 200, name = "trees")
+
+# 4. HERI with adaptive capacity: one weight per layer, total = 1
+w <- c(hazard = 0.40, exposure = 0.20, vulnerability = 0.20,
+       fountains = 0.07, shops = 0.07, trees = 0.06)
+x <- heri_city("firenze", "day", adaptive = c(fountains, shops, trees), weights = w)
+plot_heri(x$heri_class)
+
+# 5. how robust are the classes to the choice of weights?
+s <- heri_sensitivity(lst, mhr_rast("pop", "firenze"), mhr_rast("pop65", "firenze"),
+                      adaptive = c(fountains, shops, trees), weights = w,
+                      n = 100, variation = 0.2, seed = 1)
+summary(s$runs$pct_changed)    # % of cells changing class in each run
+terra::plot(s$stability)       # share of runs in which each cell keeps its class
+```
+
+The same works for any area with `heri_aoi(..., adaptive = ...)`, and with
+your own data: any raster scored 0-1 can be an adaptive layer (e.g. a
+municipal tree census, cooling centres, public transport stops).
+
+**Things to keep in mind**
+
+- **Weights are a choice.** Make them explicit and check their effect with
+  `heri_sensitivity()`. With only the three original components, varying
+  each weight by ±20% changes the class of 8% of the cells in Florence on
+  average (median of 100 runs), and about half of the cells never change.
+  If health data become available (emergency visits, mortality), the
+  weights can be calibrated on them.
+- **Trees are partly counted twice**: they already lower the land surface
+  temperature. Give tree shade a modest weight.
+- **OpenStreetMap is not equally complete everywhere** in Italy. Check the
+  number of features found before using them.
+- **Distances are straight-line.** Walking distances along streets are
+  longer, so access is somewhat overestimated.
+- Polygons (e.g. parks) are measured from their edge, at the resolution of
+  the grid.
+
 ## Function reference
 
 | Function | What it does |
@@ -217,6 +289,11 @@ finer scales.
 | `heri_city()` | HERI for a study city |
 | `heri_aoi()` | HERI for any area (LST + ISTAT) |
 | `heri_area()` | area and % of each class, in total or by municipality |
+| `heri_sensitivity()` | stability of the classes when the weights vary |
+| **Adaptive capacity** | |
+| `mhr_osm_features()` | fountains, supermarkets, pharmacies, trees, parks from OpenStreetMap |
+| `access_layer()` | 0-1 access score from the distance to the nearest feature |
+| `tree_cover_layer()` | share of tree cover (ESA WorldCover or your own raster) |
 | **Maps** | |
 | `plot_heri()`, `heri_palette()`, `add_alpha()` | maps and colours |
 
@@ -336,3 +413,7 @@ University of Florence;
 - 2001 population grids: 2001 census data, distributed on the JRC/Eurostat
   100 m grid.
 - Land cover in the study: ESA GlobCover.
+- Drinking fountains, shops, pharmacies, trees: © OpenStreetMap contributors,
+  ODbL.
+- Tree cover: © ESA WorldCover project / Contains modified Copernicus
+  Sentinel data (2021) processed by ESA WorldCover consortium, CC BY 4.0.

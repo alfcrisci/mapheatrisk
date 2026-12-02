@@ -35,6 +35,7 @@ giorno e di notte. Le linee sono i confini comunali.*
 - [Dati](#dati)
 - [Primi passi](#primi-passi)
 - [Metodo](#metodo)
+- [Capacità di adattamento: fontanelle, negozi, alberi](#capacità-di-adattamento-fontanelle-negozi-alberi)
 - [Elenco delle funzioni](#elenco-delle-funzioni)
 - [Riproducibilità](#riproducibilità)
 - [Limiti](#limiti)
@@ -51,11 +52,15 @@ giorno e di notte. Le linee sono i confini comunali.*
 remotes::install_github("alfcrisci/mapheatrisk")
 ```
 
-Questi servono solo se vuoi scaricare nuovi dati MODIS:
+Pacchetti opzionali:
 
 ```r
+# per scaricare nuovi dati MODIS
 remotes::install_github("alfcrisci/urbanheatisland")
 install.packages("geojsonsf")
+
+# per scaricare fontanelle, supermercati, farmacie, alberi da OpenStreetMap
+install.packages("osmdata")
 ```
 
 Requisiti: R >= 4.1 e i pacchetti `terra`, `sf` e `mgcv`, che si installano
@@ -71,6 +76,8 @@ servono e restano in una cartella locale:
 | Dati dello studio 2001-2013: LST estiva a 100 m, griglie del censimento 2001 (totale e >= 65 anni), classi HERI pubblicate, LST e NDVI mensili, GlobCover, confini | Release GitHub [`studydata-v1`](https://github.com/alfcrisci/mapheatrisk/releases/tag/studydata-v1) (circa 50 MB) | `mhr_download_study_data()` |
 | Popolazione residente e popolazione con 65 anni e più, per sezione di censimento, 2021 o 2023 | ISTAT: basi territoriali 2021 e dati per sezione di censimento (CC BY 4.0) | `istat_census_sections()`, `mhr_population()`; scaricati in automatico |
 | LST MODIS (giorno e notte), NDVI, copertura del suolo, qualsiasi periodo | NASA AppEEARS, tramite `urbanheatisland` | `mhr_get_modis()` |
+| Fontanelle, supermercati, farmacie, alberi, parchi | OpenStreetMap (Overpass API, ODbL) | `mhr_osm_features()` |
+| Copertura arborea a 10 m | ESA WorldCover 2020/2021 (CC BY 4.0), letta direttamente da AWS | `tree_cover_layer("worldcover", ...)` |
 
 **Dove vengono salvati i dati.** Per impostazione predefinita, nella cartella
 cache dell'utente (`mhr_data_dir()`). Puoi sceglierne un'altra:
@@ -200,6 +207,72 @@ modello additivo generalizzato (GAM) `LST ~ s(NDVI)`. Se il GAM non
 converge usa un modello lineare. Nello studio originale questo era il modo
 per portare la temperatura MODIS da 1 km a scale più fini.
 
+## Capacità di adattamento: fontanelle, negozi, alberi
+
+Avere vicino un posto dove rinfrescarsi, bere o trovare ombra riduce il
+rischio per una persona anziana. Questi fattori si aggiungono all'indice
+come **capacità di adattamento**: ognuno è un punteggio fra 0 e 1 (1 = buon
+accesso) ed entra nell'indice come *mancanza di accesso*, così la
+lontananza dal ristoro fa salire il rischio:
+
+```
+HERI = w_H·H + w_E·E + w_V·V + Σ_k w_k·(1 − A_k)
+```
+
+```r
+library(mapheatrisk)
+lst <- mhr_rast("lst_summer", "firenze", period = "day")   # griglia del risultato
+aoi <- mhr_boundaries("firenze")
+
+# 1. elementi da OpenStreetMap
+ristoro <- mhr_osm_features(aoi, c("drinking_water", "supermarket", "pharmacy"))
+table(ristoro$type)
+
+# 2. distanza -> punteggio: 1 entro `full` m, 0 oltre `zero` m
+fontanelle <- access_layer(ristoro[ristoro$type == "drinking_water", ], lst,
+                           full = 200, zero = 500, name = "fontanelle")
+negozi     <- access_layer(ristoro[ristoro$type == "supermarket", ], lst,
+                           full = 300, zero = 800, name = "negozi")
+
+# 3. copertura arborea (quota della cella, o di un intorno di 200 m, coperta da alberi)
+alberi <- tree_cover_layer("worldcover", lst, radius = 200, name = "alberi")
+
+# 4. HERI con capacità di adattamento: un peso per strato, totale = 1
+w <- c(hazard = 0.40, exposure = 0.20, vulnerability = 0.20,
+       fontanelle = 0.07, negozi = 0.07, alberi = 0.06)
+x <- heri_city("firenze", "day", adaptive = c(fontanelle, negozi, alberi), weights = w)
+plot_heri(x$heri_class)
+
+# 5. quanto sono robuste le classi rispetto alla scelta dei pesi?
+s <- heri_sensitivity(lst, mhr_rast("pop", "firenze"), mhr_rast("pop65", "firenze"),
+                      adaptive = c(fontanelle, negozi, alberi), weights = w,
+                      n = 100, variation = 0.2, seed = 1)
+summary(s$runs$pct_changed)    # % di celle che cambiano classe in ogni prova
+terra::plot(s$stability)       # quota di prove in cui ogni cella mantiene la classe
+```
+
+Lo stesso vale per qualsiasi area con `heri_aoi(..., adaptive = ...)` e con
+dati propri: qualsiasi raster con punteggio 0-1 può essere uno strato di
+adattamento (per esempio il censimento comunale degli alberi, i centri
+climatizzati, le fermate del trasporto pubblico).
+
+**Cose da tenere presenti**
+
+- **I pesi sono una scelta.** Vanno resi espliciti e se ne controlla
+  l'effetto con `heri_sensitivity()`. Con le sole tre componenti originali,
+  variando ogni peso del ±20% a Firenze cambia classe in media l'8% delle
+  celle (mediana di 100 prove), e circa metà delle celle non cambia mai.
+  Se ci saranno dati sanitari (accessi al pronto soccorso, mortalità), i
+  pesi si potranno calibrare su quelli.
+- **Gli alberi contano in parte due volte**: abbassano già la temperatura
+  superficiale. All'ombra degli alberi conviene dare un peso contenuto.
+- **OpenStreetMap non è ugualmente completo ovunque** in Italia.
+  Controlla quanti elementi trova prima di usarli.
+- **Le distanze sono in linea d'aria.** A piedi lungo le strade sono più
+  lunghe, quindi l'accesso risulta un po' sovrastimato.
+- I poligoni (per esempio i parchi) sono misurati dal bordo, alla
+  risoluzione della griglia.
+
 ## Elenco delle funzioni
 
 | Funzione | Cosa fa |
@@ -224,6 +297,11 @@ per portare la temperatura MODIS da 1 km a scale più fini.
 | `heri_city()` | HERI per una città dello studio |
 | `heri_aoi()` | HERI per qualsiasi area (LST + ISTAT) |
 | `heri_area()` | superficie e % di ogni classe, in totale o per comune |
+| `heri_sensitivity()` | stabilità delle classi al variare dei pesi |
+| **Capacità di adattamento** | |
+| `mhr_osm_features()` | fontanelle, supermercati, farmacie, alberi, parchi da OpenStreetMap |
+| `access_layer()` | punteggio di accesso 0-1 dalla distanza dall'elemento più vicino |
+| `tree_cover_layer()` | quota di copertura arborea (ESA WorldCover o raster proprio) |
 | **Mappe** | |
 | `plot_heri()`, `heri_palette()`, `add_alpha()` | mappe e colori |
 
@@ -327,3 +405,8 @@ dell'Ambiente, Università di Firenze;
 - Griglie di popolazione 2001: dati del censimento 2001 sulla griglia a
   100 m JRC/Eurostat.
 - Copertura del suolo nello studio: ESA GlobCover.
+- Fontanelle, negozi, farmacie, alberi: © contributori di OpenStreetMap,
+  ODbL.
+- Copertura arborea: © ESA WorldCover project / Contains modified
+  Copernicus Sentinel data (2021) processed by ESA WorldCover consortium,
+  CC BY 4.0.

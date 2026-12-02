@@ -10,6 +10,7 @@ heri_aoi(
   regions,
   year = 2021,
   population = NULL,
+  adaptive = NULL,
   weights = c(hazard = 0.5, exposure = 0.25, vulnerability = 0.25),
   breaks = c(0, 0.2, 0.4, 0.6, 0.8, 1)
 )
@@ -26,8 +27,12 @@ heri_aoi(
 \item{population}{Optional two-layer raster (\code{pop}, \code{pop65}) already on the
 \code{lst} grid; if given, ISTAT data are not downloaded.}
 
+\item{adaptive}{Optional adaptive-capacity layers, see \code{\link[=heri_index]{heri_index()}};
+projected to the \code{lst} grid if needed.}
+
 \item{weights}{Named numeric vector with elements \code{hazard}, \code{exposure},
-\code{vulnerability}. They should sum to 1 for the index to stay in \verb{[0, 1]}.}
+\code{vulnerability} and, if \code{adaptive} is given, one element per layer of
+\code{adaptive}. They should sum to 1 for the index to stay in \verb{[0, 1]}.}
 
 \item{breaks}{Class limits. The default gives the five equal-width
 classes used in the paper.}

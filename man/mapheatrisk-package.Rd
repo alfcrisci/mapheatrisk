@@ -12,6 +12,7 @@ Data and routines used to compute the Heat-related Elderly Risk Index (HERI) at 
 Useful links:
 \itemize{
   \item \url{https://github.com/alfcrisci/mapheatrisk}
+  \item \doi{10.5281/zenodo.24746625}
   \item Report bugs at \url{https://github.com/alfcrisci/mapheatrisk/issues}
 }
 
