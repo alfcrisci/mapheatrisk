@@ -1,0 +1,9 @@
+^legacy$
+^data-raw$
+^.*\.Rproj$
+^\.Rproj\.user$
+^\.gitattributes$
+^README\.md$
+^NEWS\.md$
+^studydata$
+^release_assets$

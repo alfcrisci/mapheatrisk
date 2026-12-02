@@ -1,0 +1,40 @@
+Package: mapheatrisk
+Type: Package
+Title: Mapping Heat-Related Risk for the Elderly in Italian Cities
+Version: 1.1.0
+Authors@R: c(
+    person("Alfonso", "Crisci", role = c("aut", "cre"),
+           email = "alfonso.crisci@cnr.it"),
+    person("Marco", "Morabito", role = "aut"))
+Description: Data and routines used to compute the Heat-related Elderly Risk
+    Index (HERI) at 100 m resolution for 11 major Italian cities (summers
+    2001-2013), combining MODIS land surface temperature with total and
+    elderly population density following the Crichton risk triangle, as
+    described in Morabito et al. (2015) <doi:10.1371/journal.pone.0127277>.
+    Includes GAM-based modelling of land surface temperature from NDVI and
+    land cover, risk classification and per-municipality statistics.
+    The package ships no data: study data are downloaded from the GitHub
+    release, census population from ISTAT (census sections, rasterized on
+    a 100 m grid) and MODIS data through the 'urbanheatisland' package.
+License: GPL (>= 3)
+Encoding: UTF-8
+Depends: R (>= 4.1)
+Imports:
+    grDevices,
+    mgcv,
+    sf (>= 1.0),
+    stats,
+    terra (>= 1.7),
+    tools,
+    utils
+Suggests:
+    geojsonsf,
+    testthat (>= 3.0.0),
+    urbanheatisland
+Remotes:
+    alfcrisci/urbanheatisland
+Config/testthat/edition: 3
+URL: https://github.com/alfcrisci/mapheatrisk
+BugReports: https://github.com/alfcrisci/mapheatrisk/issues
+Roxygen: list(markdown = TRUE)
+RoxygenNote: 7.3.1

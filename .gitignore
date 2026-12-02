@@ -41,3 +41,14 @@ Icon
 Network Trash Folder
 Temporary Items
 .apdisk
+
+# R
+.Rproj.user
+.Rhistory
+.RData
+*.Rcheck/
+mapheatrisk_*.tar.gz
+
+# Study data are distributed as GitHub Release assets, not in the repository
+studydata/
+release_assets/
