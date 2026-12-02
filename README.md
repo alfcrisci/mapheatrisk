@@ -1,140 +1,320 @@
-mapheatrisk
-===========
+# mapheatrisk
 
-R package with the routines and data used to map the Heat-related Elderly Risk
-Index (HERI) in 11 major Italian cities (Morabito et al., 2015,
-[doi:10.1371/journal.pone.0127277](https://doi.org/10.1371/journal.pone.0127277)).
+**Mapping heat-related risk for the elderly in Italian cities**
+
+[![License: GPL v3](https://img.shields.io/badge/License-GPL%20v3-blue.svg)](https://www.gnu.org/licenses/gpl-3.0)
+[![DOI](https://img.shields.io/badge/DOI-10.1371%2Fjournal.pone.0127277-blue)](https://doi.org/10.1371/journal.pone.0127277)
+
+English | [Italiano](README.it.md)
+
+`mapheatrisk` computes the **Heat-related Elderly Risk Index (HERI)** on a
+100 m grid. HERI combines how hot the land surface gets in summer with where
+people, and elderly people in particular, live. The package was first
+developed for 11 major Italian cities
+([Morabito et al., 2015](https://doi.org/10.1371/journal.pone.0127277)).
+It now also works for any Italian area and any period, using up-to-date
+data:
+
+- **ISTAT census population** (2021 or 2023, by census section), downloaded
+  automatically;
+- **MODIS satellite data** (land surface temperature by day and night, NDVI,
+  land cover), downloaded through the companion package
+  [urbanheatisland](https://github.com/alfcrisci/urbanheatisland).
+
+![HERI risk classes in Florence, summers 2001-2013](man/figures/heri_firenze.png)
+
+*HERI risk classes in the Florence study area, summers 2001-2013, by day and
+by night. The lines are municipal boundaries.*
+
+---
+
+## Contents
+
+- [Installation](#installation)
+- [Data](#data)
+- [Quick start](#quick-start)
+- [Method](#method)
+- [Function reference](#function-reference)
+- [Reproducibility](#reproducibility)
+- [Limitations](#limitations)
+- [The 2015 study](#the-2015-study)
+- [Citation](#citation)
+- [Authors, license and data credits](#authors-license-and-data-credits)
+
+---
 
 ## Installation
 
 ```r
 # install.packages("remotes")
 remotes::install_github("alfcrisci/mapheatrisk")
+```
 
-# optional, to download MODIS data (NASA AppEEARS)
+You only need the following if you want to download new MODIS data:
+
+```r
 remotes::install_github("alfcrisci/urbanheatisland")
 install.packages("geojsonsf")
 ```
 
-The package ships **no data**. Data are downloaded on demand into
-`mhr_data_dir()` (user cache; change it with `mhr_set_data_dir()` or the
-`MAPHEATRISK_DATA` environment variable):
+Requirements: R >= 4.1, and the packages `terra`, `sf` and `mgcv`, which are
+installed automatically.
 
-| Data | Source | Function |
+## Data
+
+The package contains **no data**. Data are downloaded the first time they
+are needed and kept in a local folder:
+
+| Data | Source | How to get it |
 |---|---|---|
-| Study data 2001-2013 (summer LST 100 m, 2001 census grids, HERI classes, monthly LST/NDVI, GlobCover, boundaries) | GitHub Release `studydata-v1` | `mhr_download_study_data()` |
-| Census population (total, >= 65) by census section, 2021 or 2023 | ISTAT, basi territoriali 2021 + dati per sezione (CC BY 4.0) | `istat_census_sections()`, `mhr_population()` |
-| MODIS LST day/night, NDVI, land cover for any period | NASA AppEEARS via [urbanheatisland](https://github.com/alfcrisci/urbanheatisland) | `mhr_get_modis()` |
+| Study data 2001-2013: summer LST at 100 m, 2001 census grids (total and >= 65), published HERI classes, monthly LST and NDVI, GlobCover, boundaries | GitHub Release [`studydata-v1`](https://github.com/alfcrisci/mapheatrisk/releases/tag/studydata-v1) (about 50 MB) | `mhr_download_study_data()` |
+| Resident population and population aged 65+, by census section, 2021 or 2023 | ISTAT: 2021 territorial bases and census-section data (CC BY 4.0) | `istat_census_sections()`, `mhr_population()`; downloaded automatically |
+| MODIS LST (day and night), NDVI, land cover, any period | NASA AppEEARS, through `urbanheatisland` | `mhr_get_modis()` |
 
-## Usage
+**Where data are stored.** By default, data go to the user cache folder
+(`mhr_data_dir()`). You can choose another folder:
+
+```r
+mhr_set_data_dir("D:/data/mapheatrisk")    # current session only
+# or set it permanently in ~/.Renviron:
+# MAPHEATRISK_DATA=D:/data/mapheatrisk
+```
+
+If you already have an unzipped copy of the study data, point
+`mhr_set_data_dir()` to it and nothing is downloaded.
+
+**NASA Earthdata credentials** (needed only for `mhr_get_modis()`). Create a
+free account at <https://urs.earthdata.nasa.gov> and add your credentials to
+`~/.Renviron`:
+
+```
+EARTHDATA_USER=your_username
+EARTHDATA_PASS=your_password
+```
+
+## Quick start
+
+### 1. Reproduce the 2015 study
 
 ```r
 library(mapheatrisk)
 
-# 1. Reproduce the paper (2001 census, LST 2001-2013)
-mhr_download_study_data()
-x <- heri_city("bologna", period = "night")
-plot_heri(x$heri_class, mhr_boundaries("bologna", "comuni"))
-heri_area(x$heri_class, mhr_boundaries("bologna", "comuni"), zone_field = "comune")
+mhr_download_study_data()                 # once, about 50 MB
 
-# 2. Same LST, population from the ISTAT permanent census 2023
-x23 <- heri_city("bologna", period = "night", population = "istat", year = 2023)
+mhr_cities()
+#>  [1] "bari"    "bologna" "catania" "firenze" "genova"  "milano"
+#>  [7] "napoli"  "padova"  "palermo" "roma"    "torino"
 
-# 3. Any Italian area, new period: MODIS via urbanheatisland + ISTAT census
-#    (needs NASA Earthdata credentials in EARTHDATA_USER / EARTHDATA_PASS)
-aoi   <- mhr_boundaries("firenze")          # or any sf polygon
-grid  <- mhr_grid(aoi, res = 100)
-modis <- mhr_get_modis(aoi, years = 2019:2023, months = 5:9, template = grid)
-h     <- heri_aoi(modis$lst_night, aoi, regions = 9, year = 2023)
-plot_heri(h$heri_class)
+x <- heri_city("firenze", period = "night")
+x                                          # 2 layers: heri, heri_class
 
-# GAM LST ~ s(NDVI) by land-cover class (MCD12Q1 IGBP classes)
-fit <- lst_ndvi_model(modis$ndvi, modis$lst_day, modis$landcover,
-                      exclude_classes = c(15, 17, 255))
+comuni <- mhr_boundaries("firenze", "comuni")
+plot_heri(x$heri_class, comuni, main = "Firenze - night")
+
+heri_area(x$heri_class)                    # km² and % for each risk class
+heri_area(x$heri_class, comuni, zone_field = "comune")   # by municipality
 ```
 
-| Function | Purpose |
+### 2. Same temperatures, current population (ISTAT census)
+
+```r
+x23 <- heri_city("firenze", period = "night", population = "istat", year = 2023)
+```
+
+The ISTAT files for the region are downloaded once and then reused.
+
+### 3. Any Italian area, any period
+
+```r
+aoi  <- sf::st_read("my_study_area.gpkg")       # any polygon
+grid <- mhr_grid(aoi, res = 100)                 # 100 m grid, EPSG:3035
+
+# MODIS for the summers 2019-2023 (May-September); may take a while
+modis <- mhr_get_modis(aoi, years = 2019:2023, months = 5:9, template = grid)
+
+# HERI with ISTAT 2023 population (regions = ISTAT region code, e.g. 9 = Tuscany)
+h <- heri_aoi(modis$lst_night, aoi, regions = 9, year = 2023)
+plot_heri(h$heri_class)
+terra::writeRaster(h, "heri_night.tif")
+```
+
+### 4. Use your own data
+
+`heri_index()` accepts any three rasters on the same grid:
+
+```r
+h <- heri_index(hazard        = terra::rast("lst.tif"),
+                exposure      = terra::rast("population.tif"),
+                vulnerability = terra::rast("population_65plus.tif"),
+                weights = c(hazard = 0.5, exposure = 0.25, vulnerability = 0.25))
+cl <- heri_classify(h)
+```
+
+## Method
+
+### The index
+
+HERI follows Crichton's **risk triangle**: risk is the combination of a
+*hazard* (heat), an *exposure* (people) and a *vulnerability* (elderly
+people). Each component is rescaled to 0-1 within the study area (min-max
+normalization), and the three are combined as a weighted sum:
+
+```
+HERI = 0.5 × LST_norm + 0.25 × POP_norm + 0.25 × POP65_norm
+```
+
+In cells with no population, the exposure and vulnerability terms are set to
+0, so the risk there depends on temperature alone. You can change the
+weights with the `weights` argument.
+
+### Risk classes
+
+| Class | HERI | Colour |
+|---|---|---|
+| 1 very low | 0.0-0.2 | dark green |
+| 2 low | 0.2-0.4 | light green |
+| 3 moderate | 0.4-0.6 | yellow |
+| 4 high | 0.6-0.8 | orange |
+| 5 very high | 0.8-1.0 | red |
+
+### Population from ISTAT census sections
+
+Census sections are irregular polygons. `census_to_grid()` spreads the
+residents of each section over the 100 m cells it covers, in proportion to
+the area covered. Sections smaller than about 10 m are assigned to the cell
+containing their centroid. Totals are preserved exactly. The population
+aged 65+ is computed as `P27 + P28 + P29` (ages 65-69, 70-74, 75 and over).
+
+### Land surface temperature from NDVI
+
+`lst_ndvi_model()` fits, for each land-cover class, a Generalized Additive
+Model `LST ~ s(NDVI)` (falling back to a linear model if the GAM fails). In
+the original study this was how the 1 km MODIS temperature was brought to
+finer scales.
+
+## Function reference
+
+| Function | What it does |
 |---|---|
-| `mhr_download_study_data()`, `mhr_data_dir()`, `mhr_set_data_dir()` | study data download and location |
-| `mhr_cities()`, `mhr_file()`, `mhr_rast()`, `mhr_boundaries()` | access the study data |
-| `istat_census_sections()`, `census_to_grid()`, `mhr_population()`, `mhr_grid()` | ISTAT census population on a 100 m grid |
-| `mhr_get_modis()` | MODIS LST (day/night), NDVI, land cover via urbanheatisland |
-| `heri_index()`, `heri_classify()`, `heri_city()`, `heri_aoi()` | compute and classify HERI |
-| `heri_area()` | area (km²) and % of each class, total or per municipality |
-| `lst_ndvi_model()` | GAM model of LST from NDVI by land-cover class |
+| **Data** | |
+| `mhr_download_study_data()` | download the 2001-2013 study data |
+| `mhr_data_dir()`, `mhr_set_data_dir()` | where data are stored |
+| `mhr_cities()` | the 11 study cities |
+| `mhr_rast()`, `mhr_file()` | read a study raster (LST, population, NDVI, ...) |
+| `mhr_boundaries()` | study areas and municipalities (`sf`) |
+| **Population** | |
+| `istat_census_sections()` | ISTAT census sections with residents and residents aged 65+ |
+| `census_to_grid()` | turn polygon counts into a raster, preserving totals |
+| `mhr_population()` | `pop` and `pop65` on a grid (ISTAT or 2001 census) |
+| `mhr_grid()` | regular 100 m grid for an area |
+| **Satellite data** | |
+| `mhr_get_modis()` | MODIS LST day/night, NDVI and land cover through `urbanheatisland` |
+| `lst_ndvi_model()` | GAM of LST from NDVI by land-cover class |
+| **Risk** | |
+| `heri_index()` | HERI from hazard, exposure and vulnerability |
+| `heri_classify()` | 5 risk classes |
+| `heri_city()` | HERI for a study city |
+| `heri_aoi()` | HERI for any area (LST + ISTAT) |
+| `heri_area()` | area and % of each class, in total or by municipality |
+| **Maps** | |
 | `plot_heri()`, `heri_palette()`, `add_alpha()` | maps and colours |
 
-The original 2015 scripts are kept, unchanged, in `legacy/`; their
-intermediate data are in the `mapheatrisk_legacydata_v1.zip` release asset
-(`mhr_download_study_data("legacy")`). `data-raw/validate_against_legacy.R`
-checks that `heri_city()` reproduces the legacy results for all cities.
+Each function has a help page with examples, e.g. `?heri_city`.
 
-ISTAT population is rasterized by distributing each census section over the
-100 m cells it covers, proportionally to area (totals are preserved). The
-census-section variables used are `P1` (residents) and `P27`+`P28`+`P29`
-(aged 65-69, 70-74, 75+); they can be changed with `pop_var` and `age65_vars`.
+## Reproducibility
 
-## Descrizione dello studio
+- The original 2015 scripts are kept unchanged in [`legacy/`](legacy/). Their
+  intermediate data are available with `mhr_download_study_data("legacy")`.
+- [`data-raw/validate_against_legacy.R`](data-raw/validate_against_legacy.R)
+  checks that `heri_city()` gives the same HERI classes as the original
+  scripts for all 11 cities, by day and by night. They match in every cell.
+- The GAM model of LST reproduces the original output closely (Bari,
+  August: median difference 0.01 °C, maximum 0.24 °C, correlation 0.9999).
+  The small differences come from newer versions of `mgcv`.
 
-Il lavoro mappa a scala fine (100 metri) il rischio da caldo diurno e notturno per gli anziani (età ≥65 anni) in 11 grandi città italiane durante le estati (maggio–settembre) del periodo 2001–2013 tramite l'indice HERI (Heat-related Elderly Risk Index).
+## Limitations
 
-Metodologia principale
+- The published rasters in `class_risk_layers` were produced with a
+  procedure slightly different from the scripts in this repository, so they
+  do not match the output of the scripts exactly.
+- ISTAT may change the names or codes of its variables. If the expected
+  columns are not found, `istat_census_sections()` stops and lists the
+  available columns. You can then set `pop_var` and `age65_vars`.
+- ESA GlobCover, the land-cover map used in the study, is not available on
+  AppEEARS. `mhr_get_modis()` downloads MODIS MCD12Q1 (IGBP classes)
+  instead. With `lst_ndvi_model()`, use `exclude_classes = c(15, 17, 255)`.
+- AppEEARS requests over large areas or many years can take hours to be
+  processed.
 
-• Dati climatici e territoriali: Serie storiche di Land Surface Temperature (LST) e NDVI da sensori satellitari MODIS, ridotte alla risoluzione di 100 m tramite modelli statistici—con i Generalized Additive Models (GAM) più accurati rispetto ai modelli di regressione lineare (LRM).
-• Popolazione anziana: Densità abitativa della popolazione anziana (≥65 anni) su griglia a 100 m (censimento 2001 / Eurostat).
-• Modello di rischio: Integrazione di pericolo (LST), esposizione e vulnerabilità secondo il Risk Triangle di Crichton, classificata su 5 livelli (da rischio molto basso a molto alto).
+## The 2015 study
 
-Città analizzate (oltre 200.000 abitanti)
+The study mapped daytime and night-time heat risk for people aged 65 and
+over at 100 m resolution. It covered the 11 Italian cities with more than
+200,000 inhabitants, over the summers (May-September) of 2001-2013.
 
-• Nord: Milano, Padova, Torino, Bologna, Genova.
-• Centro: Firenze, Roma.
-• Sud: Bari, Napoli, Palermo, Catania.
+- **North:** Milano, Torino, Genova, Bologna, Padova
+- **Centre:** Firenze, Roma
+- **South and islands:** Napoli, Bari, Palermo, Catania
 
-Risultati chiave
+**Main findings**
 
-• Localizzazione del rischio: Le aree a rischio molto alto tendono a concentrarsi nei centri urbani delle città interne e nelle zone interne di quelle costiere, dove coincidono elevate temperature superficiali e alta densità di anziani.
-• Temperature massime vs. rischio massimo: Le zone con l'indice HERI più elevato non coincidono sempre con i punti di temperatura superficiale più alta in assoluto.
-• Città costiere vs. interne: Le città costiere presentano una quota maggiore di superficie con livelli di rischio alto o molto alto (17,3%) rispetto alle città interne (11,4%).
-• Ciclo giorno-notte: Il rischio notturno è fortemente legato all'isola di calore urbana e le temperature notturne più elevate si correlano strettamente ai picchi di rischio.
+- The highest-risk areas are mostly in the city centres of inland cities
+  and in the inner districts of coastal cities. These are the places where
+  high surface temperatures and many elderly residents occur together.
+- The areas with the highest HERI do not always coincide with the hottest
+  surfaces.
+- Coastal cities have a larger share of high or very high risk areas
+  (17.3%) than inland cities (11.4%).
+- Night-time risk is closely linked to the urban heat island.
 
+## Citation
 
+If you use this package, please cite the paper:
 
-## Code Authors
+> Morabito M., Crisci A., Gioli B., Gualtieri G., Toscano P., Di Stefano V.,
+> Orlandini S., Gensini G.F. (2015). Urban-hazard risk analysis: mapping of
+> heat-related risks in the elderly in major Italian cities. *PLoS ONE*
+> 10(5): e0127277. <https://doi.org/10.1371/journal.pone.0127277>
 
-Alfonso Crisci ( Code Mantainer)
+In R: `citation("mapheatrisk")`.
 
-Marco Morabito
+```bibtex
+@article{morabito2015heri,
+  title   = {Urban-hazard risk analysis: mapping of heat-related risks in the elderly in major Italian cities},
+  author  = {Morabito, Marco and Crisci, Alfonso and Gioli, Beniamino and Gualtieri, Giovanni and
+             Toscano, Piero and Di Stefano, Valentina and Orlandini, Simone and Gensini, Gian Franco},
+  journal = {PLoS ONE},
+  volume  = {10},
+  number  = {5},
+  pages   = {e0127277},
+  year    = {2015},
+  doi     = {10.1371/journal.pone.0127277}
+}
+```
 
+## Authors, license and data credits
 
-## Paper
+**Code:** Alfonso Crisci (maintainer, <alfonso.crisci@cnr.it>) and Marco
+Morabito.
 
-Urban-hazard risk analysis: mapping of heat-related risks in the elderly in major Italian cities
+**Paper authors and affiliations (2015):** Marco Morabito (a, b), Alfonso
+Crisci (a), Beniamino Gioli (a), Giovanni Gualtieri (a), Piero Toscano (a),
+Valentina Di Stefano (c), Simone Orlandini (b, c, d), Gian Franco Gensini
+(b, e).
+(a) Institute of Biometeorology, National Research Council (CNR), Florence;
+(b) Interdepartmental Centre of Bioclimatology, University of Florence;
+(c) Fondazione per il Clima e la Sostenibilità, Florence;
+(d) Department of Agrifood Production and Environmental Sciences,
+University of Florence;
+(e) Clinica Medica e Cardiologia, University of Florence.
 
-Marco Morabito (a,b), Alfonso Crisci (a), Beniamino Gioli(a), Giovanni Gualtieri(a), Piero Toscano(a), Valentina Di Stefano(c),
-Simone Orlandini (b,c,d), Gian Franco Gensinib (b,e)
+**License:** GPL (>= 3).
 
-(a) Institute of Biometeorology, National Research Council - Via Giovanni Caproni 8, 50145 Florence, Italy.
+**Data credits**
 
-(b) Interdepartmental Centre of Bioclimatology, University of Florence - Piazzale delle Cascine 18, 50144 Florence, Italy.
-
-(c) Fondazione per il Clima e la Sostenibilità, via Giovanni Caproni  8, 50145 Florence,  Italy.
-
-(d) Department of Agrifood Production and Environmental Sciences, University of Florence - Piazzale delle Cascine 18, 50144 Florence, Italy.
-
-(e) Clinica Medica e Cardiologia, University of Florence - Viale Morgagni 85, 50134 Florence, Italy.
-
-
-Corresponding author: 
-Dr. Marco Morabito, PhD
-Institute of Biometeorology, National Research Council; Interdepartmental Centre of Bioclimatology, University of Florence.
-Piazzale delle Cascine 18, 50144, Florence – Italy.
-e-mail: marco.morabito@unifi.it; Tel: +39 055 5226041; Mobile: +39 348 0937319 
-
-
-
-
-
-
-## License
-
-GPL (>= 3). ISTAT census data are distributed by ISTAT under CC BY 4.0.
+- MODIS products (MOD11A2, MOD13Q1, MCD12Q1): NASA EOSDIS Land Processes
+  DAAC, accessed through AppEEARS.
+- Census data and territorial bases: ISTAT, CC BY 4.0.
+- 2001 population grids: 2001 census data, distributed on the JRC/Eurostat
+  100 m grid.
+- Land cover in the study: ESA GlobCover.

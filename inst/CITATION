@@ -1,0 +1,15 @@
+bibentry(
+  bibtype = "Article",
+  title   = "Urban-hazard risk analysis: mapping of heat-related risks in the elderly in major Italian cities",
+  author  = c(person("Marco", "Morabito"), person("Alfonso", "Crisci"),
+              person("Beniamino", "Gioli"), person("Giovanni", "Gualtieri"),
+              person("Piero", "Toscano"), person("Valentina", "Di Stefano"),
+              person("Simone", "Orlandini"), person("Gian Franco", "Gensini")),
+  journal = "PLoS ONE",
+  year    = "2015",
+  volume  = "10",
+  number  = "5",
+  pages   = "e0127277",
+  doi     = "10.1371/journal.pone.0127277",
+  header  = "To cite mapheatrisk in publications please use:"
+)
