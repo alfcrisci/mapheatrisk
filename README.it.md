@@ -36,6 +36,7 @@ giorno e di notte. Le linee sono i confini comunali.*
 - [Primi passi](#primi-passi)
 - [Metodo](#metodo)
 - [Capacità di adattamento: fontanelle, negozi, alberi](#capacità-di-adattamento-fontanelle-negozi-alberi)
+- [Confronto fra due scenari](#confronto-fra-due-scenari)
 - [Elenco delle funzioni](#elenco-delle-funzioni)
 - [Riproducibilità](#riproducibilità)
 - [Limiti](#limiti)
@@ -273,6 +274,46 @@ climatizzati, le fermate del trasporto pubblico).
 - I poligoni (per esempio i parchi) sono misurati dal bordo, alla
   risoluzione della griglia.
 
+## Confronto fra due scenari
+
+`heri_compare()` confronta le classi di rischio di due scenari sulla stessa
+griglia: con e senza capacità di adattamento, giorno e notte, due periodi,
+due serie di pesi. Restituisce la superficie di ogni classe nei due
+scenari, la **matrice di transizione** (km² che passano da una classe
+all'altra), la quota di superficie che resta, sale o scende, un raster dei
+cambi di classe e, se si vuole, la quota di superficie a rischio alto per
+comune.
+
+```r
+lst    <- mhr_rast("lst_summer", "firenze", period = "day")
+aoi    <- mhr_boundaries("firenze")
+comuni <- mhr_boundaries("firenze", "comuni")
+
+fontanelle <- access_layer(mhr_osm_features(aoi, "drinking_water"), lst,
+                           full = 200, zero = 500, name = "fontanelle")
+base  <- heri_city("firenze", "day")
+nuovo <- heri_city("firenze", "day", adaptive = fontanelle,
+                   weights = c(hazard = 0.45, exposure = 0.225,
+                               vulnerability = 0.225, fontanelle = 0.10))
+
+# confronto solo sulle celle abitate dentro l'area di studio
+cmp <- heri_compare(base, nuovo,
+                    mask  = heri_mask(lst, aoi, mhr_rast("pop", "firenze")),
+                    zones = comuni, names = c("base", "fontanelle"))
+cmp                                          # riepilogo, aree, transizioni, comuni
+plot_transitions(cmp, lang = "it")           # matrice di transizione
+plot_heri_compare(cmp, comuni, lang = "it")  # le due mappe e i cambi di classe
+write_heri_compare(cmp, "risultati/firenze_fontanelle", boundaries = comuni, lang = "it")
+```
+
+`write_heri_compare()` salva le tabelle (CSV), un GeoTIFF con le due classi
+e il cambio di classe, e le due figure (PNG). Con `lang = "it"` le figure
+hanno testi ed etichette in italiano.
+
+La maschera è importante: i raster coprono un rettangolo più grande
+dell'area di studio e fuori dall'area gli elementi non vengono cercati,
+quindi lì l'accesso risulta 0 e il rischio sale in modo artificiale.
+
 ## Elenco delle funzioni
 
 | Funzione | Cosa fa |
@@ -298,6 +339,8 @@ climatizzati, le fermate del trasporto pubblico).
 | `heri_aoi()` | HERI per qualsiasi area (LST + ISTAT) |
 | `heri_area()` | superficie e % di ogni classe, in totale o per comune |
 | `heri_sensitivity()` | stabilità delle classi al variare dei pesi |
+| `heri_compare()`, `heri_mask()` | confronto fra due scenari: aree, transizioni, cambi, comuni |
+| `plot_transitions()`, `plot_heri_compare()`, `write_heri_compare()` | grafico della matrice di transizione, mappe, esportazione |
 | **Capacità di adattamento** | |
 | `mhr_osm_features()` | fontanelle, supermercati, farmacie, alberi, parchi da OpenStreetMap |
 | `access_layer()` | punteggio di accesso 0-1 dalla distanza dall'elemento più vicino |

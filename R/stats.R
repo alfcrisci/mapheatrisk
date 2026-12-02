@@ -17,9 +17,8 @@
 #' head(heri_area(x$heri_class, mhr_boundaries("firenze", "comuni"), "comune"))
 heri_area <- function(x, zones = NULL, zone_field = "comune") {
   x <- as_spatraster(x)[[1]]
-  cs <- terra::cellSize(x, unit = "km")
   vals <- terra::values(x, mat = FALSE)
-  area <- terra::values(cs, mat = FALSE)
+  area <- cell_area_km2(x)
 
   cls <- vals
   lv <- terra::levels(x)[[1]]

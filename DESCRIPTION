@@ -1,7 +1,7 @@
 Package: mapheatrisk
 Type: Package
 Title: Mapping Heat-Related Risk for the Elderly in Italian Cities
-Version: 1.2.0
+Version: 1.3.0
 Authors@R: c(
     person("Alfonso", "Crisci", role = c("aut", "cre"),
            email = "alfonso.crisci@cnr.it"),

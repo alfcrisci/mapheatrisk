@@ -36,6 +36,7 @@ by night. The lines are municipal boundaries.*
 - [Quick start](#quick-start)
 - [Method](#method)
 - [Adaptive capacity: fountains, shops, trees](#adaptive-capacity-fountains-shops-trees)
+- [Comparing two scenarios](#comparing-two-scenarios)
 - [Function reference](#function-reference)
 - [Reproducibility](#reproducibility)
 - [Limitations](#limitations)
@@ -265,6 +266,45 @@ municipal tree census, cooling centres, public transport stops).
 - Polygons (e.g. parks) are measured from their edge, at the resolution of
   the grid.
 
+## Comparing two scenarios
+
+`heri_compare()` compares the risk classes of two scenarios on the same
+grid: with and without adaptive capacity, day and night, two periods, two
+sets of weights. It returns the area of each class in both scenarios, the
+**transition matrix** (km² moving from each class to each other class), the
+share of area that stays, goes up or goes down, a raster of class changes
+and, optionally, the share of high-risk area in each municipality.
+
+```r
+lst    <- mhr_rast("lst_summer", "firenze", period = "day")
+aoi    <- mhr_boundaries("firenze")
+comuni <- mhr_boundaries("firenze", "comuni")
+
+fountains <- access_layer(mhr_osm_features(aoi, "drinking_water"), lst,
+                          full = 200, zero = 500, name = "fountains")
+base <- heri_city("firenze", "day")
+new  <- heri_city("firenze", "day", adaptive = fountains,
+                  weights = c(hazard = 0.45, exposure = 0.225,
+                              vulnerability = 0.225, fountains = 0.10))
+
+# compare only inhabited cells inside the study area
+cmp <- heri_compare(base, new,
+                    mask  = heri_mask(lst, aoi, mhr_rast("pop", "firenze")),
+                    zones = comuni, names = c("base", "fountains"))
+cmp                                   # summary, areas, transitions, municipalities
+plot_transitions(cmp)                 # transition matrix as a heat map
+plot_heri_compare(cmp, comuni)        # the two maps and the class changes
+write_heri_compare(cmp, "results/firenze_fountains", boundaries = comuni)
+```
+
+`write_heri_compare()` saves the tables (CSV), a GeoTIFF with the two class
+layers and the class change, and the two figures (PNG). Use `lang = "it"`
+for Italian labels in the figures.
+
+The mask matters: rasters cover a rectangle larger than the study area, and
+outside the area no features were searched, so access there is 0 and the
+risk rises artificially.
+
 ## Function reference
 
 | Function | What it does |
@@ -290,6 +330,8 @@ municipal tree census, cooling centres, public transport stops).
 | `heri_aoi()` | HERI for any area (LST + ISTAT) |
 | `heri_area()` | area and % of each class, in total or by municipality |
 | `heri_sensitivity()` | stability of the classes when the weights vary |
+| `heri_compare()`, `heri_mask()` | compare two scenarios: areas, transitions, changes, municipalities |
+| `plot_transitions()`, `plot_heri_compare()`, `write_heri_compare()` | transition matrix plot, maps, export |
 | **Adaptive capacity** | |
 | `mhr_osm_features()` | fountains, supermarkets, pharmacies, trees, parks from OpenStreetMap |
 | `access_layer()` | 0-1 access score from the distance to the nearest feature |

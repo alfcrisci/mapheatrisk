@@ -1,3 +1,14 @@
+# mapheatrisk 1.3.0
+
+* `heri_compare()`: compares two HERI scenarios on the same grid (areas by
+  class, transition matrix in km², area staying / going up / going down,
+  raster of class changes, high-risk share by municipality), with a
+  `print()` method.
+* `plot_transitions()`: transition matrix as a heat map; `plot_heri_compare()`:
+  the two maps and the class changes; `write_heri_compare()`: CSV, GeoTIFF
+  and PNG in one call. Texts in English or Italian (`lang = "it"`).
+* `heri_mask()`: study-area and inhabited-cells mask for comparisons.
+
 # mapheatrisk 1.2.0
 
 * Adaptive capacity in the index: `heri_index()`, `heri_city()` and
