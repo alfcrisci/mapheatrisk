@@ -33,7 +33,8 @@ mhr_grid <- function(aoi, res = 100, crs = "EPSG:3035") {
 #' * polygons: `https://www.istat.it/storage/cartografia/basi_territoriali/2021/Rxx_21.zip`
 #' * data: `https://esploradati.istat.it/databrowser/DWL/PERMPOP/SUBCOM/Dati_regionali_<year>.zip`
 #'
-#' The data files follow the record layout of previous censuses: `P1`
+#' The data files (CSV or Excel, one per region) follow the record layout of
+#' previous censuses: `P1`
 #' resident population, `P27`, `P28`, `P29` population aged 65-69, 70-74
 #' and 75 and over. Use `pop_var` / `age65_vars` if ISTAT changes the codes.
 #'
@@ -243,9 +244,10 @@ istat_fetch <- function(url, timeout = 3600) {
   dest
 }
 
-unzip_find <- function(zip, pattern, region = NULL) {
+unzip_find <- function(zip, pattern, region = NULL, exclude = NULL) {
   files <- utils::unzip(zip, list = TRUE)$Name
   hits <- grep(pattern, files, value = TRUE, ignore.case = TRUE)
+  if (!is.null(exclude)) hits <- hits[!grepl(exclude, basename(hits), ignore.case = TRUE)]
   if (!is.null(region) && length(hits) > 1) {
     r <- grep(sprintf("(^|[^0-9])R?%02d([^0-9]|$)", region), basename(hits), ignore.case = TRUE)
     if (length(r)) hits <- hits[r]
@@ -263,12 +265,20 @@ unzip_find <- function(zip, pattern, region = NULL) {
 }
 
 read_istat_section_data <- function(zip, region) {
-  f <- unzip_find(zip, "\\.(csv|txt)$", region = region)
-  first <- readLines(f, n = 1, warn = FALSE, encoding = "latin1")
-  sep <- if (lengths(regmatches(first, gregexpr(";", first))) >=
-             lengths(regmatches(first, gregexpr(",", first)))) ";" else ","
-  d <- utils::read.csv(f, sep = sep, check.names = FALSE, fileEncoding = "latin1",
-                       colClasses = "character")
+  # ISTAT ships one file per region: CSV in some releases, Excel (.xlsx) in
+  # others (e.g. 2023: "R09_Toscana_2023_sezioni.xlsx"), plus a record-layout
+  # file ("TRACCIATO ...") that is skipped.
+  f <- unzip_find(zip, "\\.(csv|txt|xlsx)$", region = region, exclude = "^tracciato")
+  if (grepl("\\.xlsx$", f, ignore.case = TRUE)) {
+    d <- as.data.frame(readxl::read_excel(f, sheet = 1, col_types = "text",
+                                          .name_repair = "minimal"))
+  } else {
+    first <- readLines(f, n = 1, warn = FALSE, encoding = "latin1")
+    sep <- if (lengths(regmatches(first, gregexpr(";", first))) >=
+               lengths(regmatches(first, gregexpr(",", first)))) ";" else ","
+    d <- utils::read.csv(f, sep = sep, check.names = FALSE, fileEncoding = "latin1",
+                         colClasses = "character")
+  }
   names(d) <- trimws(names(d))
   if ("COD_REG" %in% names(d)) d <- d[as.integer(d$COD_REG) == region, , drop = FALSE]
   if ("CODREG" %in% names(d)) d <- d[as.integer(d$CODREG) == region, , drop = FALSE]

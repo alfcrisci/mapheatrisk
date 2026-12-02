@@ -1,3 +1,10 @@
+# mapheatrisk 1.3.1
+
+* `istat_census_sections()` / `mhr_population()` now read the ISTAT
+  census-section data distributed as Excel files (`.xlsx`, one per region,
+  as in the 2023 release) as well as CSV files. The record-layout file
+  (`TRACCIATO ...`) is skipped. New dependency: `readxl`.
+
 # mapheatrisk 1.3.0
 
 * `heri_compare()`: compares two HERI scenarios on the same grid (areas by

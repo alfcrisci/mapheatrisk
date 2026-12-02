@@ -47,7 +47,8 @@ ISTAT files (CC BY 4.0):
 \item data: \verb{https://esploradati.istat.it/databrowser/DWL/PERMPOP/SUBCOM/Dati_regionali_<year>.zip}
 }
 
-The data files follow the record layout of previous censuses: \code{P1}
+The data files (CSV or Excel, one per region) follow the record layout of
+previous censuses: \code{P1}
 resident population, \code{P27}, \code{P28}, \code{P29} population aged 65-69, 70-74
 and 75 and over. Use \code{pop_var} / \code{age65_vars} if ISTAT changes the codes.
 }

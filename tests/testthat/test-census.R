@@ -64,3 +64,21 @@ test_that("istat_census_sections reads ISTAT archives", {
   x <- heri_aoi(lst, aoi, regions = 9, population = pop)
   expect_equal(names(x), c("heri", "heri_class"))
 })
+
+test_that("ISTAT section data are read from Excel files (2023 release)", {
+  skip_if_not_installed("writexl")
+  skip_if(Sys.which("zip") == "", "zip not available")
+  dir <- tempfile(); dir.create(file.path(dir, "Dati_regionali_2023"), recursive = TRUE)
+  d <- data.frame(CODREG = c(9, 9), REGIONE = "Toscana", PROCOM = "048017",
+                  SEZ21_ID = c(480170000001, 480170000002),
+                  P1 = c(300, 200), P27 = c(10, 5), P28 = c(10, 5), P29 = c(20, 10))
+  writexl::write_xlsx(d, file.path(dir, "Dati_regionali_2023", "R09_Toscana_2023_sezioni.xlsx"))
+  writexl::write_xlsx(data.frame(NOME_CAMPO = "P1"),
+                      file.path(dir, "Dati_regionali_2023", "TRACCIATO FILE REGIONALI.xlsx"))
+  old <- setwd(dir); on.exit(setwd(old))
+  utils::zip("Dati_regionali_2023.zip", "Dati_regionali_2023", flags = "-qr")
+  x <- read_istat_section_data(file.path(dir, "Dati_regionali_2023.zip"), 9)
+  expect_equal(nrow(x), 2)
+  expect_equal(x$.key, c(480170000001, 480170000002))
+  expect_equal(as.numeric(x$P29), c(20, 10))
+})
