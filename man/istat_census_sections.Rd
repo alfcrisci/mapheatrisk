@@ -9,7 +9,8 @@ istat_census_sections(
   regions,
   year = c(2021, 2023),
   pop_var = "P1",
-  age65_vars = c("P27", "P28", "P29"),
+  elderly = c("65+", "75+"),
+  age65_vars = NULL,
   sections_zip = NULL,
   data_zip = NULL
 )
@@ -24,21 +25,24 @@ the 2021 territorial bases).}
 
 \item{pop_var}{Column with the total resident population.}
 
-\item{age65_vars}{Columns summed to obtain the population aged >= 65.}
+\item{elderly}{\code{"65+"} (default, as in the original study) or \code{"75+"}.}
+
+\item{age65_vars}{Columns summed to obtain the elderly population.
+Default: chosen from \code{elderly}.}
 
 \item{sections_zip, data_zip}{Optional local paths of already downloaded
 ISTAT archives (useful behind a proxy or offline).}
 }
 \value{
 An \code{sf} object (EPSG:32632, as distributed by ISTAT) with columns
-\code{SEZ21_ID}, \code{PRO_COM}, \code{pop}, \code{pop65}.
+\code{SEZ21_ID}, \code{PRO_COM}, \code{pop} and \code{pop65} (or \code{pop75}).
 }
 \description{
 Downloads (once, then cached in \code{\link[=mhr_data_dir]{mhr_data_dir()}}) the ISTAT 2021
 territorial bases (census-section polygons) and the census-section data
 of the permanent population census, keeps the sections intersecting
 \code{aoi} and returns, for each section, the resident population and the
-population aged 65 and over.
+elderly population (aged 65 and over, or 75 and over).
 }
 \details{
 ISTAT files (CC BY 4.0):
@@ -50,7 +54,9 @@ ISTAT files (CC BY 4.0):
 The data files (CSV or Excel, one per region) follow the record layout of
 previous censuses: \code{P1}
 resident population, \code{P27}, \code{P28}, \code{P29} population aged 65-69, 70-74
-and 75 and over. Use \code{pop_var} / \code{age65_vars} if ISTAT changes the codes.
+and over 74. The elderly population is \code{P27 + P28 + P29} for
+\code{elderly = "65+"} and \code{P29} for \code{elderly = "75+"}. Use \code{pop_var} /
+\code{age65_vars} if ISTAT changes the codes.
 }
 \examples{
 \dontrun{

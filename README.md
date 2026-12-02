@@ -132,6 +132,30 @@ x23 <- heri_city("firenze", period = "night", population = "istat", year = 2023)
 
 The ISTAT files for the region are downloaded once and then reused.
 
+To use the residents aged **75 and over** as the vulnerable population
+(ISTAT data only; the 2001 grids have only the 65+):
+
+```r
+x75 <- heri_city("firenze", period = "night", population = "istat", year = 2023,
+                 elderly = "75+")
+p75 <- mhr_population("firenze", source = "istat", year = 2023, elderly = "75+")
+names(p75)    # "pop" "pop75"
+```
+
+Map of the **share of elderly residents** (% of the total), by 100 m cell
+or by ISTAT census section:
+
+```r
+sez <- mhr_elderly_share("firenze", level = "section", year = 2023)   # or level = "grid"
+plot_elderly_share(sez, mhr_boundaries("firenze", "comuni"))
+plot_elderly_share(mhr_elderly_share("firenze", level = "section", year = 2023,
+                                     elderly = "75+"))
+```
+
+Sections or cells with fewer than 20 residents are left out (`min_pop`).
+The 2001 study grids give an almost constant share within each
+municipality, so use the ISTAT data for this map.
+
 ### 3. Any Italian area, any period
 
 ```r
@@ -192,7 +216,8 @@ Census sections are irregular polygons. `census_to_grid()` spreads the
 residents of each section over the 100 m cells it covers, in proportion to
 the area covered. Sections smaller than about 10 m are assigned to the cell
 containing their centroid. Totals are preserved exactly. The population
-aged 65+ is computed as `P27 + P28 + P29` (ages 65-69, 70-74, 75 and over).
+aged 65+ is computed as `P27 + P28 + P29` (ages 65-69, 70-74, 75 and over);
+with `elderly = "75+"` only `P29` is used.
 
 ### Land surface temperature from NDVI
 
@@ -334,6 +359,7 @@ always use `heri_palette()`. The option needs a recent version of terra
 | `mhr_boundaries()` | study areas and municipalities (`sf`) |
 | **Population** | |
 | `istat_census_sections()` | ISTAT census sections with residents and residents aged 65+ |
+| `mhr_elderly_share()`, `plot_elderly_share()` | share of residents aged 65+ or 75+, by cell or census section, and its map |
 | `census_to_grid()` | turn polygon counts into a raster, preserving totals |
 | `mhr_population()` | `pop` and `pop65` on a grid (ISTAT or 2001 census) |
 | `mhr_grid()` | regular 100 m grid for an area |

@@ -1,3 +1,18 @@
+# mapheatrisk 1.5.0
+
+* `mhr_elderly_share()`: percentage of residents aged 65+ (or 75+) on the
+  100 m grid or by ISTAT census section; cells/sections with fewer than
+  `min_pop` residents are left out.
+* `plot_elderly_share()`: map of that share in percentage classes, for
+  grids or census sections, with English or Italian title.
+
+# mapheatrisk 1.4.0
+
+* New argument `elderly = c("65+", "75+")` in `istat_census_sections()`,
+  `mhr_population()`, `heri_city()` and `heri_aoi()`: the vulnerable
+  population can be the residents aged 75 and over (ISTAT `P29`). The layer
+  is then named `pop75`. The 2001 study grids have only the 65+.
+
 # mapheatrisk 1.3.2
 
 * `library(mapheatrisk)` sets a yellow-to-red default palette for

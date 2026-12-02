@@ -164,7 +164,8 @@ mhr_get_modis <- function(aoi,
 #' @param aoi Area of interest.
 #' @param regions ISTAT region codes covering `aoi`.
 #' @param year ISTAT census year (2021 or 2023).
-#' @param population Optional two-layer raster (`pop`, `pop65`) already on the
+#' @param elderly Vulnerable population: `"65+"` (default) or `"75+"`.
+#' @param population Optional two-layer raster (`pop` and `pop65` or `pop75`) already on the
 #'   `lst` grid; if given, ISTAT data are not downloaded.
 #' @param adaptive Optional adaptive-capacity layers, see [heri_index()];
 #'   projected to the `lst` grid if needed.
@@ -180,14 +181,16 @@ mhr_get_modis <- function(aoi,
 #' x <- heri_aoi(modis$lst_night, aoi, regions = 9, year = 2023)
 #' plot_heri(x$heri_class)
 #' }
-heri_aoi <- function(lst, aoi, regions, year = 2021, population = NULL, adaptive = NULL,
+heri_aoi <- function(lst, aoi, regions, year = 2021, population = NULL, elderly = "65+",
+                     adaptive = NULL,
                      weights = c(hazard = 0.5, exposure = 0.25, vulnerability = 0.25),
                      breaks = c(0, 0.2, 0.4, 0.6, 0.8, 1)) {
   lst <- as_spatraster(lst)[[1]]
   pop <- population %||% mhr_population(aoi = aoi, regions = regions,
-                                        template = lst, source = "istat", year = year)
+                                        template = lst, source = "istat", year = year,
+                                        elderly = elderly)
   if (!is.null(adaptive)) adaptive <- align_adaptive(adaptive, lst)
-  h <- heri_index(lst, pop[["pop"]], pop[["pop65"]], adaptive = adaptive, weights = weights)
+  h <- heri_index(lst, pop[["pop"]], elderly_layer(pop), adaptive = adaptive, weights = weights)
   c(h, heri_classify(h, breaks = breaks))
 }
 

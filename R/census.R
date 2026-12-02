@@ -27,7 +27,7 @@ mhr_grid <- function(aoi, res = 100, crs = "EPSG:3035") {
 #' territorial bases (census-section polygons) and the census-section data
 #' of the permanent population census, keeps the sections intersecting
 #' `aoi` and returns, for each section, the resident population and the
-#' population aged 65 and over.
+#' elderly population (aged 65 and over, or 75 and over).
 #'
 #' ISTAT files (CC BY 4.0):
 #' * polygons: `https://www.istat.it/storage/cartografia/basi_territoriali/2021/Rxx_21.zip`
@@ -36,18 +36,22 @@ mhr_grid <- function(aoi, res = 100, crs = "EPSG:3035") {
 #' The data files (CSV or Excel, one per region) follow the record layout of
 #' previous censuses: `P1`
 #' resident population, `P27`, `P28`, `P29` population aged 65-69, 70-74
-#' and 75 and over. Use `pop_var` / `age65_vars` if ISTAT changes the codes.
+#' and over 74. The elderly population is `P27 + P28 + P29` for
+#' `elderly = "65+"` and `P29` for `elderly = "75+"`. Use `pop_var` /
+#' `age65_vars` if ISTAT changes the codes.
 #'
 #' @param aoi Area of interest (`sf`, `sfc` or [terra::SpatVector]).
 #' @param regions ISTAT region codes (1-20) covering `aoi`.
 #' @param year Census year of the population data: `2021` or `2023` (both on
 #'   the 2021 territorial bases).
 #' @param pop_var Column with the total resident population.
-#' @param age65_vars Columns summed to obtain the population aged >= 65.
+#' @param elderly `"65+"` (default, as in the original study) or `"75+"`.
+#' @param age65_vars Columns summed to obtain the elderly population.
+#'   Default: chosen from `elderly`.
 #' @param sections_zip,data_zip Optional local paths of already downloaded
 #'   ISTAT archives (useful behind a proxy or offline).
 #' @return An `sf` object (EPSG:32632, as distributed by ISTAT) with columns
-#'   `SEZ21_ID`, `PRO_COM`, `pop`, `pop65`.
+#'   `SEZ21_ID`, `PRO_COM`, `pop` and `pop65` (or `pop75`).
 #' @export
 #' @examples
 #' \dontrun{
@@ -55,10 +59,13 @@ mhr_grid <- function(aoi, res = 100, crs = "EPSG:3035") {
 #' sez <- istat_census_sections(fi, regions = 9)
 #' }
 istat_census_sections <- function(aoi, regions, year = c(2021, 2023),
-                                  pop_var = "P1",
-                                  age65_vars = c("P27", "P28", "P29"),
+                                  pop_var = "P1", elderly = c("65+", "75+"),
+                                  age65_vars = NULL,
                                   sections_zip = NULL, data_zip = NULL) {
   year <- as.integer(match.arg(as.character(year[1]), c("2021", "2023")))
+  elderly <- match.arg(elderly)
+  ecol <- elderly_col(elderly)
+  age65_vars <- age65_vars %||% switch(elderly, "65+" = c("P27", "P28", "P29"), "75+" = "P29")
   regions <- as.integer(regions)
   aoi_sf <- sf::st_as_sf(as_spatvector(aoi))
 
@@ -91,13 +98,13 @@ istat_census_sections <- function(aoi, regions, year = c(2021, 2023),
   }
   num <- function(x) suppressWarnings(as.numeric(gsub(",", ".", as.character(x))))
   dat$pop <- num(dat[[pop_var]])
-  dat$pop65 <- rowSums(sapply(dat[age65_vars], num), na.rm = TRUE)
+  dat[[ecol]] <- rowSums(sapply(dat[age65_vars], num), na.rm = TRUE)
 
   secs$key <- num(secs$SEZ21_ID)
-  out <- merge(secs, dat[c(".key", "pop", "pop65")], by.x = "key", by.y = ".key", all.x = TRUE)
+  out <- merge(secs, dat[c(".key", "pop", ecol)], by.x = "key", by.y = ".key", all.x = TRUE)
   out$key <- NULL
   out$pop[is.na(out$pop)] <- 0
-  out$pop65[is.na(out$pop65)] <- 0
+  out[[ecol]][is.na(out[[ecol]])] <- 0
   out
 }
 
@@ -171,8 +178,8 @@ census_to_grid <- function(x, fields, template, unit = c("km2", "cell"), factor 
 
 #' Total and elderly population on a grid
 #'
-#' Returns the exposure (`pop`) and vulnerability (`pop65`) layers used by
-#' [heri_index()], from one of two sources:
+#' Returns the exposure (`pop`) and vulnerability (`pop65`, or `pop75`)
+#' layers used by [heri_index()], from one of two sources:
 #' * `"istat"`: ISTAT census sections (2021 or 2023) rasterized with
 #'   [census_to_grid()];
 #' * `"study2001"`: the 2001 census grids of the original study (only for
@@ -186,20 +193,30 @@ census_to_grid <- function(x, fields, template, unit = c("km2", "cell"), factor 
 #'   otherwise `mhr_grid(aoi)`.
 #' @param source `"istat"` or `"study2001"`.
 #' @param year ISTAT census year (2021 or 2023).
+#' @param elderly `"65+"` (default) or `"75+"` (ISTAT only: the 2001 study
+#'   grids have only the population aged 65 and over).
 #' @param ... Passed to [istat_census_sections()].
-#' @return A two-layer [terra::SpatRaster] (`pop`, `pop65`), inhabitants/km².
+#' @return A two-layer [terra::SpatRaster] (`pop` and `pop65` or `pop75`),
+#'   inhabitants/km².
 #' @export
 #' @examples
 #' \dontrun{
 #' p <- mhr_population("firenze", source = "istat", year = 2023)
+#' p75 <- mhr_population("firenze", source = "istat", year = 2023, elderly = "75+")
 #' }
 mhr_population <- function(city = NULL, aoi = NULL, regions = NULL, template = NULL,
-                           source = c("istat", "study2001"), year = 2021, ...) {
+                           source = c("istat", "study2001"), year = 2021,
+                           elderly = c("65+", "75+"), ...) {
   source <- match.arg(source)
+  elderly <- match.arg(elderly)
   if (!is.null(city)) city <- match.arg(tolower(city), mhr_cities())
 
   if (source == "study2001") {
     if (is.null(city)) stop("source = 'study2001' is available only for the study cities.", call. = FALSE)
+    if (elderly != "65+") {
+      stop("The 2001 study grids have only the population aged 65+: ",
+           "use source = 'istat' for elderly = '75+'.", call. = FALSE)
+    }
     out <- c(mhr_rast("pop", city), mhr_rast("pop65", city))
     names(out) <- c("pop", "pop65")
     if (!is.null(template)) out <- terra::resample(out, template, method = "near")
@@ -215,12 +232,20 @@ mhr_population <- function(city = NULL, aoi = NULL, regions = NULL, template = N
     stop("Give a study `city`, or both `aoi` and `regions`.", call. = FALSE)
   }
   template <- template %||% mhr_grid(aoi)
-  secs <- istat_census_sections(aoi, regions, year = year, ...)
-  out <- census_to_grid(secs, c("pop", "pop65"), template, unit = "km2")
+  secs <- istat_census_sections(aoi, regions, year = year, elderly = elderly, ...)
+  out <- census_to_grid(secs, c("pop", elderly_col(elderly)), template, unit = "km2")
   terra::mask(out, terra::project(as_spatvector(aoi), template))
 }
 
 # helpers --------------------------------------------------------------------
+
+elderly_col <- function(elderly) switch(elderly, "65+" = "pop65", "75+" = "pop75")
+
+# vulnerability layer of a population raster: pop75, pop65, or the 2nd layer
+elderly_layer <- function(pop) {
+  nm <- intersect(c("pop75", "pop65"), names(pop))
+  if (length(nm)) pop[[nm[1]]] else pop[[2]]
+}
 
 `%||%` <- function(a, b) if (is.null(a)) b else a
 

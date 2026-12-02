@@ -9,6 +9,7 @@ heri_city(
   period = c("day", "night"),
   population = "study2001",
   year = 2021,
+  elderly = "65+",
   adaptive = NULL,
   weights = c(hazard = 0.5, exposure = 0.25, vulnerability = 0.25),
   breaks = c(0, 0.2, 0.4, 0.6, 0.8, 1)
@@ -21,9 +22,12 @@ heri_city(
 
 \item{population}{\code{"study2001"} (default, reproduces the paper) or
 \code{"istat"} (ISTAT permanent census, see \code{\link[=mhr_population]{mhr_population()}}), or a
-two-layer raster (\code{pop}, \code{pop65}) on the LST grid.}
+two-layer raster (\code{pop} and \code{pop65} or \code{pop75}) on the LST grid.}
 
 \item{year}{ISTAT census year when \code{population = "istat"}.}
+
+\item{elderly}{Vulnerable population when \code{population = "istat"}: \code{"65+"}
+(default) or \code{"75+"}.}
 
 \item{adaptive}{Optional adaptive-capacity layers, see \code{\link[=heri_index]{heri_index()}};
 projected to the LST grid if needed.}

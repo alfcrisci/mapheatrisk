@@ -82,3 +82,54 @@ test_that("ISTAT section data are read from Excel files (2023 release)", {
   expect_equal(x$.key, c(480170000001, 480170000002))
   expect_equal(as.numeric(x$P29), c(20, 10))
 })
+
+test_that("elderly = '75+' uses P29 and names the layer pop75", {
+  skip_if(Sys.which("zip") == "", "zip not available")
+  dir <- tempfile(); dir.create(dir)
+  fx <- make_istat_fixture(dir)
+  aoi <- sf::st_transform(sf::st_sfc(sq(681100, 4850100, 600, 200), crs = 32632), 3035)
+  secs <- istat_census_sections(aoi, regions = 9, elderly = "75+",
+                                sections_zip = fx[["sections"]], data_zip = fx[["data"]])
+  expect_true("pop75" %in% names(secs))
+  expect_equal(sort(secs$pop75), c(10, 20))
+
+  g <- mhr_grid(aoi, res = 100)
+  p75 <- mhr_population(aoi = aoi, regions = 9, template = g, elderly = "75+",
+                        sections_zip = fx[["sections"]], data_zip = fx[["data"]])
+  expect_equal(names(p75), c("pop", "pop75"))
+  p65 <- mhr_population(aoi = aoi, regions = 9, template = g,
+                        sections_zip = fx[["sections"]], data_zip = fx[["data"]])
+  expect_equal(terra::global(p75$pop75, "sum", na.rm = TRUE)[1, 1] * 2,
+               terra::global(p65$pop65, "sum", na.rm = TRUE)[1, 1])
+
+  lst <- terra::init(g, "x") / 1000
+  y <- heri_aoi(lst, aoi, regions = 9, population = p75)
+  expect_equal(names(y), c("heri", "heri_class"))
+  expect_error(mhr_population("firenze", source = "study2001", elderly = "75+"), "75")
+})
+
+test_that("mhr_elderly_share by section and grid", {
+  skip_if(Sys.which("zip") == "", "zip not available")
+  dir <- tempfile(); dir.create(dir)
+  fx <- make_istat_fixture(dir)
+  aoi <- sf::st_transform(sf::st_sfc(sq(681100, 4850100, 600, 200), crs = 32632), 3035)
+  s <- mhr_elderly_share(aoi = aoi, regions = 9, level = "section",
+                         sections_zip = fx[["sections"]], data_zip = fx[["data"]])
+  expect_equal(sort(s$elderly_pct), c(10, 40 / 3))
+  expect_equal(attr(s, "elderly"), "65+")
+  s75 <- mhr_elderly_share(aoi = aoi, regions = 9, level = "section", elderly = "75+",
+                           min_pop = 250, sections_zip = fx[["sections"]], data_zip = fx[["data"]])
+  expect_equal(sort(s75$elderly_pct, na.last = TRUE), c(20 / 3, NA))
+
+  g <- mhr_grid(aoi, res = 100)
+  r <- mhr_elderly_share(aoi = aoi, regions = 9, template = g, min_pop = 1,
+                         sections_zip = fx[["sections"]], data_zip = fx[["data"]])
+  v <- terra::values(r, mat = FALSE)
+  expect_true(all(v[!is.na(v)] >= 10 - 1e-6 & v[!is.na(v)] <= 40 / 3 + 1e-6))
+
+  pdf(NULL); on.exit(dev.off(), add = TRUE)
+  expect_invisible(plot_elderly_share(s, lang = "it"))
+  expect_invisible(plot_elderly_share(r))
+  expect_error(mhr_elderly_share(aoi = aoi, regions = 9, level = "section", source = "study2001"),
+               "istat")
+})

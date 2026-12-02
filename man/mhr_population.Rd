@@ -11,6 +11,7 @@ mhr_population(
   template = NULL,
   source = c("istat", "study2001"),
   year = 2021,
+  elderly = c("65+", "75+"),
   ...
 )
 }
@@ -28,14 +29,18 @@ otherwise \code{mhr_grid(aoi)}.}
 
 \item{year}{ISTAT census year (2021 or 2023).}
 
+\item{elderly}{\code{"65+"} (default) or \code{"75+"} (ISTAT only: the 2001 study
+grids have only the population aged 65 and over).}
+
 \item{...}{Passed to \code{\link[=istat_census_sections]{istat_census_sections()}}.}
 }
 \value{
-A two-layer \link[terra:SpatRaster-class]{terra::SpatRaster} (\code{pop}, \code{pop65}), inhabitants/km².
+A two-layer \link[terra:SpatRaster-class]{terra::SpatRaster} (\code{pop} and \code{pop65} or \code{pop75}),
+inhabitants/km².
 }
 \description{
-Returns the exposure (\code{pop}) and vulnerability (\code{pop65}) layers used by
-\code{\link[=heri_index]{heri_index()}}, from one of two sources:
+Returns the exposure (\code{pop}) and vulnerability (\code{pop65}, or \code{pop75})
+layers used by \code{\link[=heri_index]{heri_index()}}, from one of two sources:
 \itemize{
 \item \code{"istat"}: ISTAT census sections (2021 or 2023) rasterized with
 \code{\link[=census_to_grid]{census_to_grid()}};
@@ -46,5 +51,6 @@ the 11 study cities; needs \code{\link[=mhr_download_study_data]{mhr_download_st
 \examples{
 \dontrun{
 p <- mhr_population("firenze", source = "istat", year = 2023)
+p75 <- mhr_population("firenze", source = "istat", year = 2023, elderly = "75+")
 }
 }

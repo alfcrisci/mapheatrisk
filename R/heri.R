@@ -141,8 +141,10 @@ heri_classify <- function(x,
 #' @param period `"day"` or `"night"`.
 #' @param population `"study2001"` (default, reproduces the paper) or
 #'   `"istat"` (ISTAT permanent census, see [mhr_population()]), or a
-#'   two-layer raster (`pop`, `pop65`) on the LST grid.
+#'   two-layer raster (`pop` and `pop65` or `pop75`) on the LST grid.
 #' @param year ISTAT census year when `population = "istat"`.
+#' @param elderly Vulnerable population when `population = "istat"`: `"65+"`
+#'   (default) or `"75+"`.
 #' @param adaptive Optional adaptive-capacity layers, see [heri_index()];
 #'   projected to the LST grid if needed.
 #' @inheritParams heri_index
@@ -154,15 +156,16 @@ heri_classify <- function(x,
 #' x <- heri_city("bari", "night")
 #' terra::freq(x$heri_class)
 heri_city <- function(city, period = c("day", "night"),
-                      population = "study2001", year = 2021, adaptive = NULL,
+                      population = "study2001", year = 2021, elderly = "65+",
+                      adaptive = NULL,
                       weights = c(hazard = 0.5, exposure = 0.25, vulnerability = 0.25),
                       breaks = c(0, 0.2, 0.4, 0.6, 0.8, 1)) {
   period <- match.arg(period)
   lst <- mhr_rast("lst_summer", city, period = period)
   pop <- if (inherits(population, "SpatRaster")) population else
-    mhr_population(city, template = lst, source = population, year = year)
+    mhr_population(city, template = lst, source = population, year = year, elderly = elderly)
   if (!is.null(adaptive)) adaptive <- align_adaptive(adaptive, lst)
-  h <- heri_index(lst, pop[["pop"]], pop[["pop65"]], adaptive = adaptive, weights = weights)
+  h <- heri_index(lst, pop[["pop"]], elderly_layer(pop), adaptive = adaptive, weights = weights)
   c(h, heri_classify(h, breaks = breaks))
 }
 

@@ -10,6 +10,7 @@ heri_aoi(
   regions,
   year = 2021,
   population = NULL,
+  elderly = "65+",
   adaptive = NULL,
   weights = c(hazard = 0.5, exposure = 0.25, vulnerability = 0.25),
   breaks = c(0, 0.2, 0.4, 0.6, 0.8, 1)
@@ -24,8 +25,10 @@ heri_aoi(
 
 \item{year}{ISTAT census year (2021 or 2023).}
 
-\item{population}{Optional two-layer raster (\code{pop}, \code{pop65}) already on the
+\item{population}{Optional two-layer raster (\code{pop} and \code{pop65} or \code{pop75}) already on the
 \code{lst} grid; if given, ISTAT data are not downloaded.}
+
+\item{elderly}{Vulnerable population: \code{"65+"} (default) or \code{"75+"}.}
 
 \item{adaptive}{Optional adaptive-capacity layers, see \code{\link[=heri_index]{heri_index()}};
 projected to the \code{lst} grid if needed.}
