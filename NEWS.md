@@ -1,3 +1,11 @@
+# mapheatrisk 1.3.2
+
+* `library(mapheatrisk)` sets a yellow-to-red default palette for
+  `terra::plot()` (option `terra.pal`), unless one is already set; disable
+  with `options(mapheatrisk.terra_pal = FALSE)`. Restored on detach.
+* `mhr_palette()`: palettes for heat, population, access and stability maps;
+  `mhr_set_terra_palette()` to change the `terra::plot()` default.
+
 # mapheatrisk 1.3.1
 
 * `istat_census_sections()` / `mhr_population()` now read the ISTAT

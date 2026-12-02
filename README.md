@@ -305,6 +305,23 @@ The mask matters: rasters cover a rectangle larger than the study area, and
 outside the area no features were searched, so access there is 0 and the
 risk rises artificially.
 
+## Colours
+
+When the package is attached, `terra::plot()` uses a yellow-to-red palette
+by default (`mhr_palette("heat")`), better suited to temperature and risk
+than terra's viridis. Other palettes and how to change or disable it:
+
+```r
+terra::plot(p$pop, col = mhr_palette("population"))   # one plot
+mhr_set_terra_palette("access")                         # new default
+mhr_set_terra_palette(NULL)                             # back to terra's default
+options(mapheatrisk.terra_pal = FALSE)                  # before library(): leave terra alone
+```
+
+Palettes: `"heat"`, `"population"`, `"access"`, `"stability"`. Risk classes
+always use `heri_palette()`. The option needs a recent version of terra
+(about 1.7-78 or later).
+
 ## Function reference
 
 | Function | What it does |
@@ -338,6 +355,7 @@ risk rises artificially.
 | `tree_cover_layer()` | share of tree cover (ESA WorldCover or your own raster) |
 | **Maps** | |
 | `plot_heri()`, `heri_palette()`, `add_alpha()` | maps and colours |
+| `mhr_palette()`, `mhr_set_terra_palette()` | palettes and default palette of `terra::plot()` |
 
 Each function has a help page with examples, e.g. `?heri_city`.
 
