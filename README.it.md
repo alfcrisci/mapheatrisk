@@ -1,4 +1,4 @@
-# mapheatrisk
+# mapheatrisk <img src="man/figures/logo.png" align="right" height="139" alt="mapheatrisk logo" />
 
 **Mappe del rischio da caldo per gli anziani nelle città italiane**
 

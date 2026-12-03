@@ -1,4 +1,4 @@
-# mapheatrisk
+# mapheatrisk <img src="man/figures/logo.png" align="right" height="139" alt="mapheatrisk logo" />
 
 **Mapping heat-related risk for the elderly in Italian cities**
 

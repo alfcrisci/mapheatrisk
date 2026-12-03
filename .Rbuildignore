@@ -9,3 +9,4 @@
 ^release_assets$
 ^README\.it\.md$
 ^\.zenodo\.json$
+^man/figures/logo\.svg$
